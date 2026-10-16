@@ -30,7 +30,6 @@ public class UserServiceImpl implements UserService {
         if (!authDTO.getRole().equals("student") && !authDTO.getRole().equals("teacher"))
             throw new IllegalArgumentException("Incorrect User Role.");
 
-
         boolean isAlreadyExist = userRepository.existsByEmail(authDTO.getEmail());
 
         if (isAlreadyExist)

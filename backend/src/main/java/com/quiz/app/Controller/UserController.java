@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
-public class StudentController {
+public class UserController {
 
     private final UserService studentService;
 
-    public StudentController(UserService studentService) {
+    public UserController(UserService studentService) {
         this.studentService = studentService;
     }
 
