@@ -40,8 +40,9 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findByEmail(authDTO.getEmail()).orElseThrow(
                 () -> new ResourceNotFoundException("User Not Found With This Email.")
         );
+
         if (!passwordEncoder.matches(authDTO.getPassword(), user.getPassword()))
-            throw new BadCredentialsException("Invalid email or password");
+            throw new BadCredentialsException("Invalid password");
 
         return generateJwtToken(user.getId());
 
