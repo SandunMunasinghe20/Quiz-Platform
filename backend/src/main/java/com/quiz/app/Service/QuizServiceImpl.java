@@ -13,6 +13,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+
 @Service
 public class QuizServiceImpl implements QuizService {
 
@@ -24,36 +27,38 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     @Transactional
-    public String createQuiz(CreateQuizRequest dto, Authentication authentication) {
-
-        if (dto == null || dto.getQuestions() == null || dto.getQuestions().isEmpty())
-            throw new IllegalArgumentException("Quiz Data Missing.");
-
+    public String createQuiz(CreateQuizRequest request, Authentication authentication) {
         Quiz quiz = Quiz.builder()
                 .creatorId(Long.valueOf(authentication.getName()))
-                .title(dto.getTitle())
-                .description(dto.getDescription())
-                .isPublic(dto.getIsPublic() != null ? dto.getIsPublic() : false)
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .isPublic(request.getIsPublic() != null ? request.getIsPublic() : true)
+                .createdAt(LocalDateTime.now())
+                .questions(new ArrayList<>())
                 .build();
 
-        if (dto.getQuestions() != null) {
-            for (CreateQuestionRequest qDto : dto.getQuestions()) {
+        if (request.getQuestions() != null) {
+            for (int i = 0; i < request.getQuestions().size(); i++) {
+                CreateQuestionRequest qDto = request.getQuestions().get(i);
+
                 Question question = Question.builder()
                         .questionText(qDto.getQuestionText())
                         .mediaUrl(qDto.getMediaUrl())
-                        .timeLimitSec(qDto.getTimeLimitSec() != null ? qDto.getTimeLimitSec() : 20)
-                        .pointsMultiplier(qDto.getPointsMultiplier() != null ? qDto.getPointsMultiplier() : 1.0)
-                        .orderIndex(qDto.getOrderIndex())
+                        .timeLimitSec(qDto.getTimeLimit() != null ? qDto.getTimeLimit() : 20)
+                        .pointsMultiplier(qDto.getPoints() != null ? (qDto.getPoints() / 1000.0) : 1.0)
+                        .orderIndex(i)
+                        .options(new ArrayList<>())
                         .build();
 
                 if (qDto.getOptions() != null) {
-                    for (CreateOptionRequest oDto : qDto.getOptions()) {
+                    String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
+                    for (int j = 0; j < qDto.getOptions().size(); j++) {
+                        CreateOptionRequest oDto = qDto.getOptions().get(j);
                         QuestionOption option = QuestionOption.builder()
                                 .optionText(oDto.getOptionText())
-                                .isCorrect(oDto.getIsCorrect() != null ? oDto.getIsCorrect() : false)
-                                .colorCode(oDto.getColorCode())
+                                .isCorrect(Boolean.TRUE.equals(oDto.getIsCorrect()))
+                                .colorCode(colors[j % colors.length])
                                 .build();
-
                         question.addOption(option);
                     }
                 }
@@ -62,8 +67,7 @@ public class QuizServiceImpl implements QuizService {
         }
 
         quizRepository.save(quiz);
-
-        return "Quiz Created Successfully.";
+        return "Quiz Saved Successfully.";
     }
 
     @Override

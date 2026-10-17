@@ -8,7 +8,7 @@ import lombok.Setter;
 public class CreateOptionRequest {
     private String optionText;
     private Boolean isCorrect;
-    private String colorCode;
+    private String id;
 
 
 }

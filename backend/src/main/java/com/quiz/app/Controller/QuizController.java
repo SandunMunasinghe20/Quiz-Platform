@@ -18,13 +18,13 @@ public class QuizController {
         this.quizService = quizService;
     }
 
-    @PreAuthorize("hasAuthority('teacher')")
+    //@PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/{id}")
     public ResponseEntity<QuizDTO> getQuizById(@PathVariable Long id) {
         return ResponseEntity.ok(quizService.getQuizById(id));
     }
 
-    @PreAuthorize("hasAuthority('teacher')")
+   // @PreAuthorize("hasAuthority('teacher')")
     @PostMapping("/quiz")
     public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequest createQuizRequest, Authentication authentication) {
         return ResponseEntity.ok(quizService.createQuiz(createQuizRequest, authentication));

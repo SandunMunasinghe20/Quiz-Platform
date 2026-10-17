@@ -12,8 +12,8 @@ import java.util.List;
 public class CreateQuestionRequest {
     private String questionText;
     private String mediaUrl;
-    private Integer timeLimitSec;
-    private Double pointsMultiplier;
-    private Integer orderIndex;
+    private Integer timeLimit;
+    private Double points;
+    private Integer id;
     private List<CreateOptionRequest> options;
 }
