@@ -50,8 +50,12 @@ export default function LoginPage() {
                 toast.error(data.message);
                 return;
             }
-            const token = await response.text();
+
+            const data: [string, string] = await response.json();
+            const [token, role] = data;
+
             localStorage.setItem("token", token);
+            localStorage.setItem("role", role);
             toast.success("Login successfull");
             router.push("/");
 

@@ -32,7 +32,7 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
-    public String login(AuthDTO authDTO) {
+    public String[] login(AuthDTO authDTO) {
 
         if (authDTO == null || authDTO.getEmail() == null || authDTO.getPassword() == null)
             throw new IllegalArgumentException("Required Data Missing");
@@ -44,7 +44,10 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(authDTO.getPassword(), user.getPassword()))
             throw new BadCredentialsException("Invalid password");
 
-        return generateJwtToken(user.getId());
+        return new String[] {
+                generateJwtToken(user.getId()),
+                String.valueOf(user.getRole())
+        };
 
     }
 

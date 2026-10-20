@@ -20,7 +20,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody AuthDTO authDTO) {
+    public ResponseEntity<String[]> login(@RequestBody AuthDTO authDTO) {
         return ResponseEntity.ok(authService.login(authDTO));
     }
 }
