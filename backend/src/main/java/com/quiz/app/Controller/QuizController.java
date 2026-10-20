@@ -2,14 +2,16 @@ package com.quiz.app.Controller;
 
 import com.quiz.app.DTO.CreateQuizRequest;
 import com.quiz.app.DTO.QuizDTO;
+import com.quiz.app.DTO.SubmitQuizDTO;
 import com.quiz.app.Service.QuizService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/quiz")
 public class QuizController {
 
     private final QuizService quizService;
@@ -25,10 +27,14 @@ public class QuizController {
     }
 
    // @PreAuthorize("hasAuthority('teacher')")
-    @PostMapping("/quiz")
+    @PostMapping("")
     public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequest createQuizRequest, Authentication authentication) {
         return ResponseEntity.ok(quizService.createQuiz(createQuizRequest, authentication));
     }
 
+    @PostMapping("/submit/{id}")
+    public ResponseEntity<String> submitQuiz(@RequestBody SubmitQuizDTO submitQuizDTO,@PathVariable Long id, Authentication authentication){
+        return ResponseEntity.ok(quizService.submitQuiz(submitQuizDTO,id, authentication));
+    }
 
 }

@@ -1,28 +1,33 @@
 package com.quiz.app.Service;
 
-import com.quiz.app.DTO.CreateOptionRequest;
-import com.quiz.app.DTO.CreateQuestionRequest;
-import com.quiz.app.DTO.CreateQuizRequest;
-import com.quiz.app.DTO.QuizDTO;
-import com.quiz.app.Entity.Question;
-import com.quiz.app.Entity.QuestionOption;
-import com.quiz.app.Entity.Quiz;
+import com.quiz.app.DTO.*;
+import com.quiz.app.Entity.*;
 import com.quiz.app.Exception.ResourceNotFoundException;
+import com.quiz.app.Repository.QuizMarksRepository;
 import com.quiz.app.Repository.QuizRepository;
+import com.quiz.app.Repository.UserRepository;
+import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 @Service
 public class QuizServiceImpl implements QuizService {
 
     private final QuizRepository quizRepository;
+    private final UserRepository userRepository;
+    private final QuizMarksRepository quizMarksRepository;
 
-    public QuizServiceImpl(QuizRepository quizRepository) {
+    public QuizServiceImpl(QuizRepository quizRepository, UserRepository userRepository, QuizMarksRepository quizMarksRepository) {
         this.quizRepository = quizRepository;
+        this.userRepository = userRepository;
+        this.quizMarksRepository = quizMarksRepository;
     }
 
     @Override
@@ -72,10 +77,55 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     public QuizDTO getQuizById(Long id) {
-
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist"));
-
         return mapToDTO(quiz);
+    }
+
+    @Override
+    public String submitQuiz(SubmitQuizDTO submitQuizDTO,Long id, Authentication authentication) {
+        Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist For Given Quiz Id."));
+
+        Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
+        if (userAnswers == null)
+            throw new IllegalArgumentException("Selected Answers Empty.");
+
+        int score = 0;
+        List<Question> questions = quiz.getQuestions();
+
+        for (Question question : questions) {
+            Long selectedOptionId = userAnswers.get(question.getId());
+
+            if (selectedOptionId == null)
+                continue;
+
+            List<QuestionOption> questionOptionList = question.getOptions();
+
+            boolean isCorrect = question.getOptions().stream()
+                    .filter(opt -> opt.getId().equals(selectedOptionId))
+                    .findFirst()
+                    .map(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
+                    .orElse(false);
+
+            if (isCorrect) {
+                score++;
+            }
+
+        }
+
+        User user = userRepository.findById(Long.valueOf(authentication.getName()))
+                .orElseThrow(()-> new ResourceNotFoundException("User Not Found"));
+
+        QuizMarks quizMarks = QuizMarks.builder()
+                .quiz(quiz)
+                .user(user)
+                .totalQuestions(questions.size())
+                .score(score)
+                .build();
+
+        quizMarksRepository.save(quizMarks);
+
+        return "Final Score: " + score + " / " + questions.size();
+
     }
 
 
