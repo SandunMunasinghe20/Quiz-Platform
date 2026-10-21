@@ -45,7 +45,7 @@ export default function Navbar() {
                                 Join Quiz
                             </Link>
                             <Link
-                                href="/student/history"
+                                href="/quiz/view/my-quizzes"
                                 className="text-white/90 hover:text-white font-semibold text-sm transition"
                             >
                                 My Scores
@@ -56,7 +56,7 @@ export default function Navbar() {
                     {role === "teacher" && (
                         <>
                             <Link
-                                href="/teacher/dashboard"
+                                href="/quiz/view/my-quizzes"
                                 className="text-white/90 hover:text-white font-semibold text-sm transition"
                             >
                                 My Quizzes

@@ -56,7 +56,7 @@ export default function LoginPage() {
 
             localStorage.setItem("token", token);
             localStorage.setItem("role", role);
-            toast.success("Login successfull");
+            toast.success("Login successful.");
             router.push("/");
 
         } catch (err) {

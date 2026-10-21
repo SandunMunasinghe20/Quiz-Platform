@@ -1,24 +1,28 @@
 "use client";
 
-import React, {Suspense, useCallback, useEffect, useRef, useState} from "react";
+import React, {Suspense, useEffect, useState} from "react";
 import {toast} from "sonner";
 import {useParams, useRouter} from "next/navigation";
+import Link from "next/link";
+import Navbar from "@/app/components/navbar";
 
 interface AnswerOption {
-    id: number;
+    id?: number;
     optionText: string;
+    isCorrect?: boolean;
 }
 
 interface Question {
-    id: number;
+    id?: number;
     questionText: string;
     mediaUrl?: string;
     timeLimit: number;
     points: number;
-    options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
+    options: AnswerOption[];
 }
 
 interface Quiz {
+    id?: number | string;
     title: string;
     description?: string;
     isPublic?: boolean;
@@ -26,34 +30,10 @@ interface Quiz {
 }
 
 const THEMES = [
-    {
-        bg: "bg-red-500 hover:bg-red-600 active:bg-red-700",
-        border: "border-red-600",
-        shape: "▲",
-        label: "Red",
-        ring: "ring-red-400",
-    },
-    {
-        bg: "bg-blue-600 hover:bg-blue-700 active:bg-blue-800",
-        border: "border-blue-700",
-        shape: "◆",
-        label: "Blue",
-        ring: "ring-blue-400",
-    },
-    {
-        bg: "bg-amber-500 hover:bg-amber-600 active:bg-amber-700",
-        border: "border-amber-600",
-        shape: "●",
-        label: "Yellow",
-        ring: "ring-amber-400",
-    },
-    {
-        bg: "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800",
-        border: "border-emerald-700",
-        shape: "■",
-        label: "Green",
-        ring: "ring-emerald-400",
-    },
+    {bg: "bg-red-500", border: "border-red-600", shape: "▲"},
+    {bg: "bg-blue-600", border: "border-blue-700", shape: "◆"},
+    {bg: "bg-amber-500", border: "border-amber-600", shape: "●"},
+    {bg: "bg-emerald-600", border: "border-emerald-700", shape: "■"},
 ] as const;
 
 function QuizViewerContent() {
@@ -64,14 +44,20 @@ function QuizViewerContent() {
     const [quiz, setQuiz] = useState<Quiz | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
-    const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
-    const [hasAnswered, setHasAnswered] = useState<boolean>(false);
-    const [timeLeft, setTimeLeft] = useState<number>(20);
-    const [isFinished, setIsFinished] = useState<boolean>(false);
-    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-    const [resultMessage, setResultMessage] = useState<string | null>(null);
 
-    const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+    const handleNext = () => {
+        if (!quiz?.questions) return;
+        if (currentIdx < quiz.questions.length - 1) {
+            setCurrentIdx((prev) => prev + 1);
+        }
+    };
+
+    const handlePrev = () => {
+        if (currentIdx > 0) {
+            setCurrentIdx((prev) => prev - 1);
+        }
+    };
 
     useEffect(() => {
         if (!quizId) return;
@@ -80,6 +66,7 @@ function QuizViewerContent() {
             setIsLoading(true);
             const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
             const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${quizId}`;
+
             try {
                 const res = await fetch(backendUrl, {
                     method: "GET",
@@ -89,7 +76,7 @@ function QuizViewerContent() {
                 });
 
                 if (res.status === 401) {
-                    toast.error("Session Expired. Please login again.");
+                    toast.error("Session expired. Please log in again.");
                     router.push("/auth/login");
                     return;
                 }
@@ -99,6 +86,7 @@ function QuizViewerContent() {
                     toast.error(data.message || "Failed to load quiz");
                     return;
                 }
+
                 const data = await res.json();
                 setQuiz(data);
             } catch {
@@ -111,263 +99,155 @@ function QuizViewerContent() {
         fetchQuiz();
     }, [quizId, router]);
 
-    const activeQuestion: Question | undefined = quiz?.questions[currentIdx];
-
-    const handleTimeExpiry = useCallback(() => {
-        setHasAnswered(true);
-    }, []);
-
-    useEffect(() => {
-        if (!activeQuestion || isFinished) return;
-
-        setTimeLeft(activeQuestion.timeLimit);
-        setHasAnswered(false);
-
-        if (timerRef.current) clearInterval(timerRef.current);
-
-        timerRef.current = setInterval(() => {
-            setTimeLeft((prev) => {
-                if (prev <= 1) {
-                    clearInterval(timerRef.current as NodeJS.Timeout);
-                    handleTimeExpiry();
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        return () => {
-            if (timerRef.current) clearInterval(timerRef.current);
-        };
-    }, [currentIdx, activeQuestion, isFinished, handleTimeExpiry]);
-
-    const handleSelectOption = (optionId: number) => {
-        if (timeLeft === 0 || !activeQuestion) return;
-
-        if (timerRef.current) clearInterval(timerRef.current);
-
-        setSelectedAnswers((prev) => ({
-            ...prev,
-            [activeQuestion.id]: optionId,
-        }));
-
-        setHasAnswered(true);
-    };
-
-    const handleSubmit = async (finalAnswers: Record<number, number>) => {
-        setIsSubmitting(true);
-        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-        try {
-            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/submit/${quizId}`;
-            const response = await fetch(backendUrl, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({selectedAnswers: finalAnswers}),
-            });
-            console.log()
-            console.log(response);
-
-            if (!response.ok) {
-                const data = await response.json().catch(() => ({}));
-                toast.error(data.message || "Failed to submit quiz");
-                return;
-            }
-
-            const result = await response.text();
-            setResultMessage(result);
-            toast.success("Quiz submitted successfully!");
-            setIsFinished(true);
-        } catch {
-            toast.error("Failed to submit quiz");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleNextQuestion = () => {
-        if (!quiz) return;
-        if (currentIdx + 1 < quiz.questions.length) {
-            setCurrentIdx((prev) => prev + 1);
-        } else {
-            handleSubmit(selectedAnswers);
-        }
-    };
-
-    const handleRestart = () => {
-        setCurrentIdx(0);
-        setSelectedAnswers({});
-        setResultMessage(null);
-        setHasAnswered(false);
-        setIsFinished(false);
-    };
-
     if (isLoading) {
         return (
             <div className="flex h-screen w-screen items-center justify-center bg-slate-900 text-white font-sans">
                 <div className="flex flex-col items-center gap-3">
                     <div
                         className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"/>
-                    <p className="text-sm font-semibold tracking-wide text-slate-300">Loading quiz...</p>
+                    <p className="text-sm font-semibold tracking-wide text-slate-300">Loading quiz preview...</p>
                 </div>
             </div>
         );
     }
 
-    if (!quiz || quiz.questions.length === 0) {
+    if (!quiz || !quiz.questions || quiz.questions.length === 0) {
         return (
-            <div
-                className="flex h-screen w-screen flex-col items-center justify-center bg-slate-100 font-sans p-6 text-center">
-                <h2 className="text-2xl font-bold text-slate-800">No questions found</h2>
-                <p className="mt-2 text-sm text-slate-500">This quiz doesn&#39;t have any questions configured yet.</p>
-            </div>
-        );
-    }
-
-    if (isFinished) {
-        return (
-            <div
-                className="flex min-h-screen w-screen flex-col items-center justify-center bg-slate-950 p-6 font-sans text-white">
-                <div
-                    className="w-full max-w-2xl rounded-3xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl backdrop-blur">
-                    <div className="text-center">
-                        <span
-                            className="inline-block rounded-full bg-indigo-500/10 px-4 py-1.5 text-xs font-black tracking-widest text-indigo-400 uppercase">
-                            Quiz Completed
-                        </span>
-                        <h1 className="mt-3 text-3xl font-black text-white md:text-4xl">{quiz.title}</h1>
-                        <p className="mt-2 text-sm text-slate-400">{quiz.description || "Here is your result:"}</p>
-                    </div>
-
-                    <div className="mt-8 flex justify-center text-center">
-                        <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-800/50 p-5">
-                            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                                Result
-                            </span>
-                            <p className="mt-2 text-xl font-black text-indigo-400">
-                                {resultMessage || `${Object.keys(selectedAnswers).length} / ${quiz.questions.length} answered`}
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="mt-8 flex gap-3">
-                        <button
-                            type="button"
-                            onClick={handleRestart}
-                            className="flex-1 rounded-xl bg-indigo-600 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-700 active:scale-95 shadow-lg shadow-indigo-600/30"
-                        >
-                            Play Again
-                        </button>
-                    </div>
+            <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 p-6 font-sans">
+                <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-lg">
+                    <span className="text-4xl">⚠️</span>
+                    <h2 className="mt-3 text-xl font-bold text-slate-800">Quiz not found</h2>
+                    <p className="mt-1 text-sm text-slate-500">This quiz doesn&apos;t contain any questions or does not
+                        exist.</p>
+                    <Link
+                        href="/quiz/my-quizzes"
+                        className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white shadow hover:bg-indigo-700"
+                    >
+                        Back to My Quizzes
+                    </Link>
                 </div>
             </div>
         );
     }
 
-    if (!activeQuestion) return null;
-
-    const timerPercentage = (timeLeft / activeQuestion.timeLimit) * 100;
-    const isCriticalTime = timeLeft <= 5 && timeLeft > 0;
+    const activeQuestion = quiz.questions[currentIdx];
 
     return (
-        <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-900 font-sans text-slate-800">
-            <header
-                className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950 px-6 shadow-md">
-                <div className="flex items-center gap-3">
-                    <span
-                        className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
-                        Kahoot!
-                    </span>
-                    <span className="max-w-xs truncate text-sm font-bold text-slate-200 md:max-w-md">
-                        {quiz.title}
-                    </span>
-                </div>
-            </header>
+        <div className="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900">
+            <Navbar/>
 
-            <main className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-4 md:p-8">
-                <div
-                    className="flex w-full max-w-5xl items-center justify-between text-xs font-bold text-slate-400 px-2">
+            <div className="border-b border-slate-200 bg-white shadow-sm">
+                <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <span
+                                className="rounded bg-indigo-100 px-2.5 py-0.5 text-xs font-bold text-indigo-700 uppercase">
+                                Teacher Preview
+                            </span>
+                            <span className="text-xs text-slate-400">ID: #{quizId}</span>
+                        </div>
+                        <h1 className="mt-1 text-2xl font-black text-slate-900">{quiz.title}</h1>
+                        {quiz.description && (
+                            <p className="text-xs text-slate-500">{quiz.description}</p>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <Link
+                            href="/quiz/view/my-quizzes"
+                            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
+                        >
+                            Back to List
+                        </Link>
+                    </div>
+                </div>
+
+                <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-2 sm:px-6 scrollbar-thin">
+                    {quiz.questions.map((_, idx) => (
+                        <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setCurrentIdx(idx)}
+                            className={`flex h-8 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-bold transition ${
+                                currentIdx === idx
+                                    ? "bg-indigo-600 text-white shadow-sm"
+                                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                            }`}
+                        >
+                            Q{idx + 1}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between p-4 sm:p-6 lg:p-8">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
                     <span>
                         Question {currentIdx + 1} of {quiz.questions.length}
                     </span>
-                    <span>{activeQuestion.points} pts</span>
+
                 </div>
 
-                <div className="w-full max-w-5xl">
-                    <div className="rounded-2xl border border-slate-700/60 bg-white p-6 text-center shadow-xl">
-                        <h2 className="text-xl font-black text-slate-900 md:text-2xl">
-                            {activeQuestion.questionText || "Untitled Question"}
-                        </h2>
-                    </div>
+                <div className="my-6 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 text-center shadow-sm">
+                    <h2 className="text-xl font-black text-slate-800 md:text-2xl">
+                        {activeQuestion.questionText || "Untitled Question"}
+                    </h2>
                 </div>
 
-                <div className="w-full max-w-5xl px-2">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                        <div
-                            className={`h-full transition-all duration-1000 ease-linear ${
-                                isCriticalTime ? "bg-red-500" : "bg-indigo-500"
-                            }`}
-                            style={{width: `${timerPercentage}%`}}
-                        />
-                    </div>
-                </div>
 
-                <div className="grid w-full max-w-5xl grid-cols-1 gap-3 pt-4 pb-2 md:grid-cols-2 md:gap-4">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     {activeQuestion.options.map((opt, optIdx) => {
                         const theme = THEMES[optIdx % THEMES.length];
-                        const isSelected = selectedAnswers[activeQuestion.id] === opt.id;
-
-                        const dynamicClasses = theme.bg;
-                        let opacityClass = "opacity-100";
-                        let ringClass = "";
-
-                        if (hasAnswered) {
-                            if (isSelected) {
-                                ringClass = "ring-4 ring-white shadow-2xl scale-[1.02] z-10";
-                            } else {
-                                opacityClass = "opacity-35";
-                            }
-                        }
+                        const isCorrect = Boolean(opt.isCorrect);
 
                         return (
-                            <button
-                                key={opt.id}
-                                type="button"
-                                disabled={timeLeft === 0}
-                                onClick={() => handleSelectOption(opt.id)}
-                                className={`group relative flex min-h-[5.5rem] items-center rounded-2xl p-4 text-left shadow-lg transition-all duration-200 ${dynamicClasses} ${opacityClass} ${ringClass} disabled:cursor-not-allowed`}
+                            <div
+                                key={opt.id || optIdx}
+                                className={`relative flex items-center justify-between rounded-xl p-4 shadow-sm text-white ${theme.bg}`}
                             >
-                                <span
-                                    className="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-black/20 text-2xl font-black text-white shadow-inner">
-                                    {theme.shape}
-                                </span>
+                                <div className="flex items-center gap-3">
+                                    <span
+                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xl font-black text-white">
+                                        {theme.shape}
+                                    </span>
+                                    <span className="text-base font-bold sm:text-lg">
+                                        {opt.optionText}
+                                    </span>
+                                </div>
 
-                                <span className="flex-1 text-base font-bold text-white md:text-lg">
-                                    {opt.optionText || `Option ${optIdx + 1}`}
-                                </span>
-                            </button>
+                                {isCorrect && (
+                                    <span
+                                        className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-black text-emerald-700 shadow">
+                                        ✓ Correct Answer
+                                    </span>
+                                )}
+                            </div>
                         );
                     })}
                 </div>
 
+                <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-4">
+                    <button
+                        type="button"
+                        onClick={() => setCurrentIdx((prev) => Math.max(0, prev - 1))}
+                        disabled={currentIdx === 0}
+                        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-40"
+                    >
+                        ← Previous
+                    </button>
 
-                <div className="flex h-12 w-full max-w-5xl items-center justify-end px-2">
-                    {hasAnswered && (
-                        <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={handleNextQuestion}
-                            className="rounded-xl bg-white px-6 py-2.5 text-sm font-black text-slate-900 shadow-md transition hover:bg-slate-200 active:scale-95 disabled:opacity-50"
-                        >
-                            {isSubmitting
-                                ? "Submitting..."
-                                : currentIdx + 1 < quiz.questions.length
-                                    ? "Next Question →"
-                                    : "Submit Quiz 🏆"}
-                        </button>
-                    )}
+                    <span className="text-xs font-semibold text-slate-400">
+                        {currentIdx + 1} / {quiz.questions.length}
+                    </span>
+
+                    <button
+                        type="button"
+                        onClick={() => setCurrentIdx((prev) => Math.min(quiz.questions.length - 1, prev + 1))}
+                        disabled={currentIdx === quiz.questions.length - 1}
+                        className="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-40"
+                    >
+                        Next →
+                    </button>
                 </div>
             </main>
         </div>
