@@ -114,16 +114,18 @@ public class QuizServiceImpl implements QuizService {
         User user = userRepository.findById(Long.valueOf(authentication.getName()))
                 .orElseThrow(()-> new ResourceNotFoundException("User Not Found"));
 
+        int scorePercentage = (int) Math.round(((double) score / questions.size()) * 100);
+
         QuizMarks quizMarks = QuizMarks.builder()
                 .quiz(quiz)
                 .user(user)
                 .totalQuestions(questions.size())
-                .score(score)
+                .score(scorePercentage)
                 .build();
 
         quizMarksRepository.save(quizMarks);
 
-        return "Final Score: " + score + " / " + questions.size();
+        return "Final Score: " + scorePercentage;
 
     }
 
