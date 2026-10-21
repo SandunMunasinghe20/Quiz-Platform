@@ -1,6 +1,7 @@
 package com.quiz.app.Config;
 
 import com.quiz.app.DTO.ErrorResponseDTO;
+import com.quiz.app.Exception.ForbiddenException;
 import com.quiz.app.Exception.ResourceAlreadyExistException;
 import com.quiz.app.Exception.ResourceNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,15 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 HttpStatus.BAD_REQUEST.value(),
                 "Missing Compulsory Data"
+        ));
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ErrorResponseDTO> handleForbiddenException(ForbiddenException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new ErrorResponseDTO(
+                ex.getMessage(),
+                HttpStatus.FORBIDDEN.value(),
+                "Not Allowed."
         ));
     }
 

@@ -2,6 +2,7 @@ package com.quiz.app.Service;
 
 import com.quiz.app.DTO.*;
 import com.quiz.app.Entity.*;
+import com.quiz.app.Exception.ForbiddenException;
 import com.quiz.app.Exception.ResourceNotFoundException;
 import com.quiz.app.Repository.QuizMarksRepository;
 import com.quiz.app.Repository.QuizRepository;
@@ -10,12 +11,10 @@ import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 public class QuizServiceImpl implements QuizService {
@@ -126,6 +125,32 @@ public class QuizServiceImpl implements QuizService {
 
         return "Final Score: " + score + " / " + questions.size();
 
+    }
+
+    @Override
+    public String deleteQuiz(Long id, Authentication authentication) {
+
+        Quiz quiz = quizRepository.findById(id)
+                .orElseThrow(()-> new ResourceNotFoundException("Quiz Not Found."));
+
+        if (!quiz.getCreatorId().toString().equals(id.toString()))
+            throw new ForbiddenException("Only Owner Can Delete Quizzes.");
+
+        quizRepository.delete(quiz);
+
+        return "Quiz Deleted Successfully.";
+    }
+
+    @Override
+    public List<QuizDTO> getAllQuizzes(Authentication authentication) {
+
+        List<Quiz> quizList = quizRepository.findByCreatorId(authentication.getName())
+                .orElseThrow(()-> new ResourceNotFoundException("No Quizzes Yet."));
+
+        return quizList.stream()
+                .filter(Objects::nonNull)
+                .map(this::mapToDTO)
+                .toList();
     }
 
 

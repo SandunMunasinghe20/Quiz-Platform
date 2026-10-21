@@ -5,6 +5,8 @@ import com.quiz.app.DTO.QuizDTO;
 import com.quiz.app.DTO.SubmitQuizDTO;
 import org.springframework.security.core.Authentication;
 
+import java.util.List;
+
 public interface QuizService {
 
     String createQuiz(CreateQuizRequest createQuizRequest, Authentication authentication);
@@ -12,4 +14,8 @@ public interface QuizService {
     QuizDTO getQuizById(Long id);
 
     String submitQuiz(SubmitQuizDTO submitQuizDTO,Long id, Authentication authentication);
+
+    String deleteQuiz(Long id, Authentication authentication);
+
+    List<QuizDTO> getAllQuizzes(Authentication authentication);
 }
