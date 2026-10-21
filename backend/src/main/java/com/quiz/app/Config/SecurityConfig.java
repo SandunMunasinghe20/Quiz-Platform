@@ -34,7 +34,7 @@ public class SecurityConfig {
     private String jwtSecret;
 
     @Bean
-    public PasswordEncoder PasswordEncoder() {
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 

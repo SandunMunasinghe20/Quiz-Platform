@@ -10,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/quiz")
 public class QuizController {
@@ -26,7 +28,12 @@ public class QuizController {
         return ResponseEntity.ok(quizService.getQuizById(id));
     }
 
-   // @PreAuthorize("hasAuthority('teacher')")
+    @GetMapping("/all")
+    public ResponseEntity<List<QuizDTO>> getAllQuizzes(Authentication authentication) {
+        return ResponseEntity.ok(quizService.getAllQuizzes(authentication));
+    }
+
+    // @PreAuthorize("hasAuthority('teacher')")
     @PostMapping("")
     public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequest createQuizRequest, Authentication authentication) {
         return ResponseEntity.ok(quizService.createQuiz(createQuizRequest, authentication));
@@ -35,6 +42,11 @@ public class QuizController {
     @PostMapping("/submit/{id}")
     public ResponseEntity<String> submitQuiz(@RequestBody SubmitQuizDTO submitQuizDTO,@PathVariable Long id, Authentication authentication){
         return ResponseEntity.ok(quizService.submitQuiz(submitQuizDTO,id, authentication));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteQuiz(@PathVariable Long id, Authentication authentication){
+        return ResponseEntity.ok(quizService.deleteQuiz(id, authentication));
     }
 
 }
