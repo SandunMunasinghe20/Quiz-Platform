@@ -7,14 +7,13 @@ import com.quiz.app.Exception.ResourceNotFoundException;
 import com.quiz.app.Repository.QuizMarksRepository;
 import com.quiz.app.Repository.QuizRepository;
 import com.quiz.app.Repository.UserRepository;
-import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class QuizServiceImpl implements QuizService {
@@ -85,6 +84,8 @@ public class QuizServiceImpl implements QuizService {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist For Given Quiz Id."));
 
         Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
+
+
         if (userAnswers == null)
             throw new IllegalArgumentException("Selected Answers Empty.");
 
@@ -99,7 +100,7 @@ public class QuizServiceImpl implements QuizService {
 
             List<QuestionOption> questionOptionList = question.getOptions();
 
-            boolean isCorrect = question.getOptions().stream()
+            boolean isCorrect = questionOptionList.stream()
                     .filter(opt -> opt.getId().equals(selectedOptionId))
                     .findFirst()
                     .map(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
@@ -122,6 +123,18 @@ public class QuizServiceImpl implements QuizService {
                 .totalQuestions(questions.size())
                 .score(scorePercentage)
                 .build();
+
+        List<QuizSubmissionAnswer> quizSubmissionAnswers = userAnswers.entrySet().stream()
+                        .filter(Objects::nonNull)
+                                .map(entry->
+                                        QuizSubmissionAnswer.builder()
+                                                .quizMarks(quizMarks)
+                                                .questionId(entry.getKey())
+                                                .selectedOptionId(entry.getValue())
+                                                .build())
+                                        .toList();
+
+        quizMarks.setAnswers(quizSubmissionAnswers);
 
         quizMarksRepository.save(quizMarks);
 
@@ -153,6 +166,46 @@ public class QuizServiceImpl implements QuizService {
                 .filter(Objects::nonNull)
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    @Override
+    public ReviewQuizDTO reviewQuiz(Long id, Authentication authentication) {
+
+        if(id == null) throw new IllegalArgumentException("Quiz Id Missing.");
+
+        QuizMarks quizMarks = quizMarksRepository.findByQuizIdAndUserId(id, Long.valueOf(authentication.getName())).orElseThrow(()->
+                new ResourceNotFoundException("Quiz Not Found With The Quiz Id: "+ id));
+
+        Map<Long, Long> answersMap = quizMarks.getAnswers().stream()
+                .collect(Collectors.toMap(
+                        QuizSubmissionAnswer::getQuestionId,
+                        ans -> ans.getSelectedOptionId() != null ? ans.getSelectedOptionId() : -1L,
+                        (existing, replacement) -> existing
+                ));
+
+        List<QuestionDTO> questionDTOList = quizMarks.getQuiz().getQuestions().stream()
+                .filter(Objects::nonNull)
+                .map(question -> QuestionDTO.builder()
+                        .id(question.getId())
+                        .questionText(question.getQuestionText())
+                        .mediaUrl(question.getMediaUrl())
+                        .orderIndex(question.getOrderIndex())
+                        .timeLimitSec(question.getTimeLimitSec())
+                        .pointsMultiplier(question.getPointsMultiplier())
+                        .build())
+                .toList();
+
+        return ReviewQuizDTO.builder()
+                .quizId(quizMarks.getQuiz().getId())
+                .quizTitle(quizMarks.getQuiz().getTitle())
+                .score(quizMarks.getScore())
+                .totalQuestions(quizMarks.getTotalQuestions())
+                .submittedAt(quizMarks.getSubmittedAt())
+                .submittedAnswers(answersMap)
+                .questions(questionDTOList)
+                .build();
+
+
     }
 
 
