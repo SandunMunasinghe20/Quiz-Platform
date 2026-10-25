@@ -1,21 +1,21 @@
 "use client";
 
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 
 export default function Navbar() {
     const router = useRouter();
 
-    const [token, setToken] = useState<string | null>(() => {
-        if (typeof window !== "undefined") return localStorage.getItem("token");
-        return null;
-    });
+    const [token, setToken] = useState<string | null>(null);
+    const [role, setRole] = useState<string | null>(null);
+    const [hasMounted, setHasMounted] = useState(false);
 
-    const [role, setRole] = useState<string | null>(() => {
-        if (typeof window !== "undefined") return localStorage.getItem("role");
-        return null;
-    });
+    useEffect(() => {
+        setHasMounted(true);
+        setToken(localStorage.getItem("token"));
+        setRole(localStorage.getItem("role"));
+    }, []);
 
     const handleLogout = () => {
         localStorage.removeItem("token");
@@ -36,7 +36,7 @@ export default function Navbar() {
                 </Link>
 
                 <div className="flex items-center gap-4">
-                    {role === "student" && (
+                    {hasMounted && role === "student" && (
                         <>
                             <Link
                                 href="/"
@@ -53,7 +53,7 @@ export default function Navbar() {
                         </>
                     )}
 
-                    {role === "teacher" && (
+                    {hasMounted && role === "teacher" && (
                         <>
                             <Link
                                 href="/quiz/view/my-quizzes"
@@ -70,13 +70,16 @@ export default function Navbar() {
                         </>
                     )}S
 
-                    {token ? (
+                    {!hasMounted ? (
+                        <div className="h-8 w-24"/>
+                    ) : token ? (
                         <div className="flex items-center gap-3 ml-2 border-l border-purple-400/30 pl-4">
-              <span
-                  className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-white/10 text-purple-200">
-                {role}
-              </span>
+                            <span
+                                className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-white/10 text-purple-200">
+                                {role}
+                            </span>
                             <button
+                                type="button"
                                 onClick={handleLogout}
                                 className="bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer"
                             >

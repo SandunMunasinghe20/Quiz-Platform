@@ -30,8 +30,13 @@ public class QuizController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<QuizDTO>> getAllQuizzes(Authentication authentication) {
+    public ResponseEntity<List<Long>> getAllQuizzes(Authentication authentication) {
         return ResponseEntity.ok(quizService.getAllQuizzes(authentication));
+    }
+
+    @GetMapping("/review/all")
+    public ResponseEntity<List<Long>> reviewQuizList(Authentication authentication){
+        return ResponseEntity.ok(quizService.reviewQuizList(authentication));
     }
 
     @GetMapping("/review/{id}")

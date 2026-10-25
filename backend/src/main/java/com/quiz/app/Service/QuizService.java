@@ -18,7 +18,10 @@ public interface QuizService {
 
     String deleteQuiz(Long id, Authentication authentication);
 
-    List<QuizDTO> getAllQuizzes(Authentication authentication);
+    List<Long> getAllQuizzes(Authentication authentication);
 
     ReviewQuizDTO reviewQuiz(Long id, Authentication authentication);
+
+    List<Long> reviewQuizList(Authentication authentication);
+
 }
