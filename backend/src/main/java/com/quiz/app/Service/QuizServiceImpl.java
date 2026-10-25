@@ -157,14 +157,14 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public List<QuizDTO> getAllQuizzes(Authentication authentication) {
+    public List<Long> getAllQuizzes(Authentication authentication) {
 
         List<Quiz> quizList = quizRepository.findByCreatorId(authentication.getName())
                 .orElseThrow(()-> new ResourceNotFoundException("No Quizzes Yet."));
 
         return quizList.stream()
                 .filter(Objects::nonNull)
-                .map(this::mapToDTO)
+                .map(Quiz::getId)
                 .toList();
     }
 
@@ -206,6 +206,21 @@ public class QuizServiceImpl implements QuizService {
                 .build();
 
 
+    }
+
+    @Override
+    public List<Long> reviewQuizList(Authentication authentication) {
+        Long userId = Long.valueOf(authentication.getName());
+        List<QuizMarks> quizMarksList = quizMarksRepository.findByUserId(userId);
+
+        return quizMarksList.stream()
+                .filter(Objects::nonNull)
+                .map(QuizMarks::getQuiz)
+                .filter(Objects::nonNull)
+                .map(Quiz::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
 
