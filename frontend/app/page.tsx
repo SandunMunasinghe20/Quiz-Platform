@@ -16,8 +16,13 @@ export default function HomePage() {
         return null;
     });
 
+    const [token] = useState<string | null>(() => {
+        if (typeof window !== 'undefined')
+            return localStorage.getItem("token");
+        return null;
+    });
+
     useEffect(() => {
-        const token = localStorage.getItem("token");
 
         if (!token) {
             router.replace("/auth/login");

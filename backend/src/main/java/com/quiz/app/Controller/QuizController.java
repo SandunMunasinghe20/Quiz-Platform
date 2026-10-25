@@ -2,6 +2,7 @@ package com.quiz.app.Controller;
 
 import com.quiz.app.DTO.CreateQuizRequest;
 import com.quiz.app.DTO.QuizDTO;
+import com.quiz.app.DTO.ReviewQuizDTO;
 import com.quiz.app.DTO.SubmitQuizDTO;
 import com.quiz.app.Service.QuizService;
 import org.springframework.http.ResponseEntity;
@@ -29,8 +30,18 @@ public class QuizController {
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<QuizDTO>> getAllQuizzes(Authentication authentication) {
+    public ResponseEntity<List<Long>> getAllQuizzes(Authentication authentication) {
         return ResponseEntity.ok(quizService.getAllQuizzes(authentication));
+    }
+
+    @GetMapping("/review/all")
+    public ResponseEntity<List<Long>> reviewQuizList(Authentication authentication){
+        return ResponseEntity.ok(quizService.reviewQuizList(authentication));
+    }
+
+    @GetMapping("/review/{id}")
+    public ResponseEntity<ReviewQuizDTO> reviewQuiz(@PathVariable Long id, Authentication authentication){
+        return ResponseEntity.ok(quizService.reviewQuiz(id,authentication));
     }
 
     // @PreAuthorize("hasAuthority('teacher')")

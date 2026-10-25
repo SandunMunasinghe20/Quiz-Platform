@@ -45,20 +45,6 @@ function QuizViewerContent() {
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
 
-
-    const handleNext = () => {
-        if (!quiz?.questions) return;
-        if (currentIdx < quiz.questions.length - 1) {
-            setCurrentIdx((prev) => prev + 1);
-        }
-    };
-
-    const handlePrev = () => {
-        if (currentIdx > 0) {
-            setCurrentIdx((prev) => prev - 1);
-        }
-    };
-
     useEffect(() => {
         if (!quizId) return;
 

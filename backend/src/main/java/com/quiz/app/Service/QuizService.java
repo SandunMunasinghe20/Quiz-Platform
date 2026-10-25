@@ -2,6 +2,7 @@ package com.quiz.app.Service;
 
 import com.quiz.app.DTO.CreateQuizRequest;
 import com.quiz.app.DTO.QuizDTO;
+import com.quiz.app.DTO.ReviewQuizDTO;
 import com.quiz.app.DTO.SubmitQuizDTO;
 import org.springframework.security.core.Authentication;
 
@@ -17,5 +18,10 @@ public interface QuizService {
 
     String deleteQuiz(Long id, Authentication authentication);
 
-    List<QuizDTO> getAllQuizzes(Authentication authentication);
+    List<Long> getAllQuizzes(Authentication authentication);
+
+    ReviewQuizDTO reviewQuiz(Long id, Authentication authentication);
+
+    List<Long> reviewQuizList(Authentication authentication);
+
 }

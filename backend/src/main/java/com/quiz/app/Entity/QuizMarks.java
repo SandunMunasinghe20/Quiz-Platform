@@ -1,10 +1,11 @@
 package com.quiz.app.Entity;
 
-
 import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -32,6 +33,10 @@ public class QuizMarks {
 
     @Column(nullable = false)
     private Integer totalQuestions;
+
+    @OneToMany(mappedBy = "quizMarks", cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<QuizSubmissionAnswer> answers = new ArrayList<>();
 
     private LocalDateTime submittedAt;
 
