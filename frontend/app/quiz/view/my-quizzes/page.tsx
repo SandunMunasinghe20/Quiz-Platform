@@ -25,7 +25,6 @@ export default function QuizzesPage() {
     const [role, setRole] = useState<string | null>(null);
 
     useEffect(() => {
-        // Read strictly after hydration
         const storedRole = localStorage.getItem("role");
         const token = localStorage.getItem("token");
         setRole(storedRole);

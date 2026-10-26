@@ -4,10 +4,9 @@ package com.quiz.app.Controller;
 import com.quiz.app.DTO.AuthDTO;
 import com.quiz.app.Service.AuthService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -23,4 +22,16 @@ public class AuthController {
     public ResponseEntity<String[]> login(@RequestBody AuthDTO authDTO) {
         return ResponseEntity.ok(authService.login(authDTO));
     }
+
+    @GetMapping("/verify-email")
+    public ResponseEntity<String> verifyEmail(@RequestParam("token") String token) {
+        boolean verified = authService.verifyEmail(token);
+        System.out.println("Verified is: "+verified);
+        if (verified) {
+            return ResponseEntity.ok("Email verified successfully! You can now log in.");
+        } else {
+            return ResponseEntity.badRequest().body("Invalid or expired verification link.");
+        }
+    }
+
 }

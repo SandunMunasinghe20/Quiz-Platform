@@ -68,7 +68,7 @@ export default function Navbar() {
                                 + Create Quiz
                             </Link>
                         </>
-                    )}S
+                    )}
 
                     {!hasMounted ? (
                         <div className="h-8 w-24"/>
