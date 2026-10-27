@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -80,7 +83,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public String submitQuiz(SubmitQuizDTO submitQuizDTO,Long id, Authentication authentication) {
+    public String submitQuiz(SubmitQuizDTO submitQuizDTO, Long id, Authentication authentication) {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist For Given Quiz Id."));
 
         Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
@@ -113,7 +116,7 @@ public class QuizServiceImpl implements QuizService {
         }
 
         User user = userRepository.findById(Long.valueOf(authentication.getName()))
-                .orElseThrow(()-> new ResourceNotFoundException("User Not Found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
 
         int scorePercentage = (int) Math.round(((double) score / questions.size()) * 100);
 
@@ -125,14 +128,14 @@ public class QuizServiceImpl implements QuizService {
                 .build();
 
         List<QuizSubmissionAnswer> quizSubmissionAnswers = userAnswers.entrySet().stream()
-                        .filter(Objects::nonNull)
-                                .map(entry->
-                                        QuizSubmissionAnswer.builder()
-                                                .quizMarks(quizMarks)
-                                                .questionId(entry.getKey())
-                                                .selectedOptionId(entry.getValue())
-                                                .build())
-                                        .toList();
+                .filter(Objects::nonNull)
+                .map(entry ->
+                        QuizSubmissionAnswer.builder()
+                                .quizMarks(quizMarks)
+                                .questionId(entry.getKey())
+                                .selectedOptionId(entry.getValue())
+                                .build())
+                .toList();
 
         quizMarks.setAnswers(quizSubmissionAnswers);
 
@@ -146,7 +149,7 @@ public class QuizServiceImpl implements QuizService {
     public String deleteQuiz(Long id, Authentication authentication) {
 
         Quiz quiz = quizRepository.findById(id)
-                .orElseThrow(()-> new ResourceNotFoundException("Quiz Not Found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz Not Found."));
 
         if (!quiz.getCreatorId().toString().equals(id.toString()))
             throw new ForbiddenException("Only Owner Can Delete Quizzes.");
@@ -160,7 +163,7 @@ public class QuizServiceImpl implements QuizService {
     public List<Long> getAllQuizzes(Authentication authentication) {
 
         List<Quiz> quizList = quizRepository.findByCreatorId(authentication.getName())
-                .orElseThrow(()-> new ResourceNotFoundException("No Quizzes Yet."));
+                .orElseThrow(() -> new ResourceNotFoundException("No Quizzes Yet."));
 
         return quizList.stream()
                 .filter(Objects::nonNull)
@@ -171,10 +174,10 @@ public class QuizServiceImpl implements QuizService {
     @Override
     public ReviewQuizDTO reviewQuiz(Long id, Authentication authentication) {
 
-        if(id == null) throw new IllegalArgumentException("Quiz Id Missing.");
+        if (id == null) throw new IllegalArgumentException("Quiz Id Missing.");
 
-        QuizMarks quizMarks = quizMarksRepository.findByQuizIdAndUserId(id, Long.valueOf(authentication.getName())).orElseThrow(()->
-                new ResourceNotFoundException("Quiz Not Found With The Quiz Id: "+ id));
+        QuizMarks quizMarks = quizMarksRepository.findByQuizIdAndUserId(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
+                new ResourceNotFoundException("Quiz Not Found."));
 
         Map<Long, Long> answersMap = quizMarks.getAnswers().stream()
                 .collect(Collectors.toMap(
@@ -192,6 +195,16 @@ public class QuizServiceImpl implements QuizService {
                         .orderIndex(question.getOrderIndex())
                         .timeLimitSec(question.getTimeLimitSec())
                         .pointsMultiplier(question.getPointsMultiplier())
+                        .options(question.getOptions() != null
+                                ? question.getOptions().stream()
+                                  .filter(Objects::nonNull)
+                                  .map(opt -> QuestionOptionDTO.builder()
+                                              .id(opt.getId())
+                                              .optionText(opt.getOptionText())
+                                              .isCorrect(opt.getIsCorrect())
+                                              .build())
+                                  .toList()
+                                : List.of())
                         .build())
                 .toList();
 
