@@ -76,6 +76,9 @@ function QuizViewerContent() {
     useEffect(() => {
         if (!quizId) return;
 
+        setQuiz(null);
+        setCurrentIdx(0);
+
         const fetchQuiz = async () => {
             setIsLoading(true);
             const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -278,7 +281,7 @@ function QuizViewerContent() {
                 <div className="flex items-center gap-3">
                     <span
                         className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
-                        Kahoot!
+                        QuizApp!
                     </span>
                     <span className="max-w-xs truncate text-sm font-bold text-slate-200 md:max-w-md">
                         {quiz.title}

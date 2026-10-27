@@ -74,10 +74,7 @@ export default function Navbar() {
                         <div className="h-8 w-24"/>
                     ) : token ? (
                         <div className="flex items-center gap-3 ml-2 border-l border-purple-400/30 pl-4">
-                            <span
-                                className="text-xs uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-white/10 text-purple-200">
-                                {role}
-                            </span>
+                            
                             <button
                                 type="button"
                                 onClick={handleLogout}
