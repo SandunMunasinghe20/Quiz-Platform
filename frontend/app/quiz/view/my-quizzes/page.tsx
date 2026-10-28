@@ -1,20 +1,11 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import {useEffect, useMemo, useState} from "react";
 import {toast} from "sonner";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/app/components/navbar";
-
-interface QuizItem {
-    id: number | string;
-    title: string;
-    description?: string;
-    isPublic?: boolean;
-    questions?: unknown[];
-    questionCount?: number;
-    createdAt?: string;
-}
+import QuizCard from "@/app/components/quiz-card/quiz-card";
 
 export default function QuizzesPage() {
     const [quizIds, setQuizIds] = useState<number[]>([]);
@@ -23,6 +14,7 @@ export default function QuizzesPage() {
     const router = useRouter();
 
     const [role, setRole] = useState<string | null>(null);
+    const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => {
         const storedRole = localStorage.getItem("role");
@@ -62,9 +54,9 @@ export default function QuizzesPage() {
                     toast.error(data.message || "Failed to load quizzes");
                     return;
                 }
-
                 const data: number[] = await res.json();
                 setQuizIds(Array.isArray(data) ? data : []);
+                console.log(data);
             } catch {
                 toast.error("Failed to fetch quizzes");
             } finally {
@@ -74,6 +66,15 @@ export default function QuizzesPage() {
 
         fetchQuizzes();
     }, [router]);
+
+    const filteredQuizIds = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        if (!query) return quizIds;
+
+        return quizIds.filter((id) =>
+            id.toString().toLowerCase().includes(query)
+        );
+    }, [quizIds, searchQuery]);
 
     const handleDeleteQuiz = async (id: number | string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -116,102 +117,116 @@ export default function QuizzesPage() {
             <Navbar/>
 
             <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
                     <div>
                         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-                            My Quizzes
+                            {role === "teacher" ? "My Quizzes" : "My Scores"}
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Manage and launch quizzes you have created.
+                            {role === "teacher"
+                                ? "Manage and launch quizzes you have created."
+                                : "Review your completed quiz attempts and scores."}
                         </p>
                     </div>
-                    {role == "teacher" && <Link
-                        href="/quiz/create"
-                        className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"
-                    >
-                        + Create Quiz
-                    </Link>}
+
+                    {role === "teacher" && (
+                        <Link
+                            href="/quiz/create"
+                            className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 shrink-0"
+                        >
+                            + Create Quiz
+                        </Link>
+                    )}
+                </div>
+
+                <div className="mb-8 max-w-md">
+                    <div className="relative w-full">
+                        <span
+                            className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                            <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                            >
+                                <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth="2"
+                                    d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+                                />
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            placeholder="Filter by Quiz ID..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-white text-slate-900 placeholder-slate-400 text-sm rounded-lg pl-9 pr-8 py-2 outline-none border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 shadow-sm transition"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery("")}
+                                className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600"
+                            >
+                                ✕
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {isLoading ? (
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <div
-                                key={i}
-                                className="h-44 rounded-xl border border-slate-200 bg-white p-5 shadow-sm animate-pulse flex flex-col justify-between"
-                            >
-                                <div className="space-y-2.5">
-                                    <div className="h-5 w-3/4 bg-slate-200 rounded"/>
-                                    <div className="h-4 w-1/2 bg-slate-100 rounded"/>
-                                </div>
-                                <div className="h-8 bg-slate-100 rounded"/>
-                            </div>
+                        {Array.from({length: 6}).map((_, index) => (
+                            <QuizCard key={index}/>
                         ))}
                     </div>
-                ) : quizIds.length === 0 ? (
+                ) : filteredQuizIds.length === 0 ? (
                     <div
                         className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white p-12 text-center">
-                        <span className="text-5xl">📝</span>
-                        <h3 className="mt-4 text-lg font-bold text-slate-800">No quizzes found</h3>
+                        <span className="text-5xl">
+                            {searchQuery ? "🔍" : "📝"}
+                        </span>
+                        <h3 className="mt-4 text-lg font-bold text-slate-800">
+                            {searchQuery ? "No matching quizzes found" : "No quizzes found"}
+                        </h3>
                         <p className="mt-1 text-sm text-slate-500">
-                            {role === "teacher"
-                                ? "You haven't created any quizzes yet. Get started by making your first one!"
-                                : "You haven't completed any quizzes yet."}
+                            {searchQuery
+                                ? `No quiz matches "${searchQuery}". Try a different ID.`
+                                : role === "teacher"
+                                    ? "You haven't created any quizzes yet. Get started by making your first one!"
+                                    : "You haven't completed any quizzes yet."}
                         </p>
-                        {role === "teacher" && (
-                            <Link
-                                href="/quiz/create"
-                                className="mt-6 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-indigo-700 transition"
+                        {searchQuery ? (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery("")}
+                                className="mt-4 text-sm font-semibold text-indigo-600 hover:text-indigo-800"
                             >
-                                Create Your First Quiz
-                            </Link>
+                                Clear search
+                            </button>
+                        ) : (
+                            role === "teacher" && (
+                                <Link
+                                    href="/quiz/create"
+                                    className="mt-6 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-indigo-700 transition"
+                                >
+                                    Create Your First Quiz
+                                </Link>
+                            )
                         )}
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {quizIds.map((id) => (
-                            <div
+                        {filteredQuizIds.map((id) => (
+                            <QuizCard
                                 key={id}
-                                className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-                            >
-                                <div>
-                                    <div className="flex items-start justify-between gap-2">
-                                        <h2 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition">
-                                            Quiz #{id}
-                                        </h2>
-                                        <span
-                                            className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
-                            {role === "teacher" ? "Active" : "Completed"}
-                        </span>
-                                    </div>
-                                    <p className="mt-1 text-xs text-slate-500">
-                                        {role === "teacher" ? `Reference ID: #${id}` : `Attempt recorded for Quiz #${id}`}
-                                    </p>
-                                </div>
-
-                                <div className="mt-6 flex items-center gap-2 border-t border-slate-100 pt-4">
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            router.push(`/quiz/view/${id}`)
-                                        }
-                                        className="flex-1 rounded-lg bg-indigo-50 px-3 py-2 text-center text-xs font-bold text-indigo-700 transition hover:bg-indigo-100"
-                                    >
-                                        {role === "teacher" ? "View Quiz" : "Review Answers"}
-                                    </button>
-                                    {role === "teacher" && (
-                                        <button
-                                            type="button"
-                                            onClick={(e) => handleDeleteQuiz(id, e)}
-                                            disabled={deletingId === id}
-                                            className="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                                            title="Delete Quiz"
-                                        >
-                                            {deletingId === id ? "..." : "🗑️"}
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
+                                id={id}
+                                role={role}
+                                deletingId={deletingId}
+                                onDelete={handleDeleteQuiz}
+                            />
                         ))}
                     </div>
                 )}
