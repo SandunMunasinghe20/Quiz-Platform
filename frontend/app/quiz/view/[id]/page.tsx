@@ -16,8 +16,6 @@ interface Question {
     id: number;
     questionText: string;
     mediaUrl?: string;
-    timeLimitSec?: number;
-    pointsMultiplier?: number;
     orderIndex?: number;
     options: AnswerOption[];
 }
@@ -31,6 +29,7 @@ interface Quiz {
     score?: number;
     totalQuestions?: number;
     submittedAt?: string;
+    timeLimit: number;
     submittedAnswers?: Record<string | number, number>;
     questions: Question[];
 }
@@ -205,12 +204,12 @@ function QuizViewerContent() {
             </div>
 
             <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between p-4 sm:p-6 lg:p-8">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                <div className="flex items-center justify-between text-s font-bold text-slate-500">
                     <span>
                         Question {currentIdx + 1} of {quiz.questions.length}
                     </span>
-                    {activeQuestion.pointsMultiplier && (
-                        <span>Points: {activeQuestion.pointsMultiplier}x</span>
+                    {quiz.timeLimit && (
+                        <span>Time Limit: {quiz.timeLimit} Seconds</span>
                     )}
                 </div>
 

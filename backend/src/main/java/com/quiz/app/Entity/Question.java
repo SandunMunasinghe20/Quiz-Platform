@@ -26,11 +26,6 @@ public class Question {
 
     private String mediaUrl;
 
-    @Column(nullable = false)
-    private Integer timeLimitSec = 20;
-
-    @Column(nullable = false)
-    private Double pointsMultiplier = 1.0;
 
     @Column(nullable = false)
     private Integer orderIndex;
