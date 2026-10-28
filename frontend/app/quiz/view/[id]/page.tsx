@@ -83,7 +83,7 @@ function QuizViewerContent() {
                 }
 
                 if (!res.ok) {
-                    const data = await res.json().catch(() => ({}));
+                    const data = await res.json();
                     toast.error(data.message || "Failed to load quiz");
                     return;
                 }
@@ -150,8 +150,8 @@ function QuizViewerContent() {
                             </span>
                             <span className="text-xs text-slate-400">ID: #{quiz.quizId ?? quizId}</span>
                             {quiz.score !== undefined && (
-                                <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                                    Score: {quiz.score} / {quiz.totalQuestions ?? quiz.questions.length}
+                                <span className="rounded bg-emerald-100 px-2 py-0.5 text-s font-bold text-emerald-800">
+                                    Score: {quiz.score}%
                                 </span>
                             )}
                         </div>

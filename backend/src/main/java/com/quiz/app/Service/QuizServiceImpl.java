@@ -176,7 +176,7 @@ public class QuizServiceImpl implements QuizService {
 
         if (id == null) throw new IllegalArgumentException("Quiz Id Missing.");
 
-        QuizMarks quizMarks = quizMarksRepository.findByQuizIdAndUserId(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
+        QuizMarks quizMarks = quizMarksRepository.findFirstByQuizIdAndUserIdOrderByScoreDesc(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
                 new ResourceNotFoundException("Quiz Not Found."));
 
         Map<Long, Long> answersMap = quizMarks.getAnswers().stream()
