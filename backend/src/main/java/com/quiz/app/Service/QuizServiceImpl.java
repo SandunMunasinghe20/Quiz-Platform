@@ -40,6 +40,7 @@ public class QuizServiceImpl implements QuizService {
                 .description(request.getDescription())
                 .isPublic(request.getIsPublic() != null ? request.getIsPublic() : true)
                 .createdAt(LocalDateTime.now())
+                .timeLimit(request.getTimeLimit())
                 .questions(new ArrayList<>())
                 .build();
 
@@ -50,7 +51,6 @@ public class QuizServiceImpl implements QuizService {
                 Question question = Question.builder()
                         .questionText(qDto.getQuestionText())
                         .mediaUrl(qDto.getMediaUrl())
-                        .timeLimitSec(qDto.getTimeLimit() != null ? qDto.getTimeLimit() : 20)
                         .pointsMultiplier(qDto.getPoints() != null ? (qDto.getPoints() / 1000.0) : 1.0)
                         .orderIndex(i)
                         .options(new ArrayList<>())
@@ -193,7 +193,6 @@ public class QuizServiceImpl implements QuizService {
                         .questionText(question.getQuestionText())
                         .mediaUrl(question.getMediaUrl())
                         .orderIndex(question.getOrderIndex())
-                        .timeLimitSec(question.getTimeLimitSec())
                         .pointsMultiplier(question.getPointsMultiplier())
                         .options(question.getOptions() != null
                                 ? question.getOptions().stream()
@@ -243,6 +242,7 @@ public class QuizServiceImpl implements QuizService {
                 .questions(quiz.getQuestions())
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
+                .timeLimit(quiz.getTimeLimit())
                 .build();
     }
 }

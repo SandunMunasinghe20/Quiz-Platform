@@ -18,6 +18,7 @@ public class QuizDTO {
     private Long creatorId;
 
     private String title;
+    private Long timeLimit;
     private List<Question> questions = new ArrayList<>();
 
 }

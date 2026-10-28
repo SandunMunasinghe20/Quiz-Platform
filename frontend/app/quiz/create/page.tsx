@@ -12,7 +12,6 @@ interface AnswerOption {
 interface Question {
     questionText: string;
     mediaUrl: string;
-    timeLimit: number;
     points: number;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
@@ -21,6 +20,7 @@ interface Quiz {
     title: string;
     description: string;
     isPublic: boolean;
+    timeLimit: number;
     questions: Question[];
 }
 
@@ -33,7 +33,6 @@ const THEMES = [
 
 const createNewQuestion = (): Question => ({
     questionText: "",
-    timeLimit: 20,
     mediaUrl: "",
     points: 1000,
     options: [
@@ -49,6 +48,7 @@ export default function QuizMakerPage() {
         title: "Untitled Quiz",
         description: "",
         isPublic: true,
+        timeLimit: 60,
         questions: [createNewQuestion()],
     });
 
@@ -129,6 +129,11 @@ export default function QuizMakerPage() {
             return;
         }
 
+        if (quiz.timeLimit <= 0 || isNaN(quiz.timeLimit)) {
+            toast.error("Please enter a valid time limit in seconds.");
+            return;
+        }
+
         const missingQuestionText = quiz.questions.some((q) => !q.questionText.trim());
         if (missingQuestionText) {
             toast.error("All questions must have a question title.");
@@ -184,9 +189,10 @@ export default function QuizMakerPage() {
                 <header
                     className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
                     <div className="flex items-center gap-3">
-          <span className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
-            Quiz! Maker
-          </span>
+                        <span
+                            className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
+                            Quiz! Maker
+                        </span>
                         <input
                             type="text"
                             value={quiz.title}
@@ -286,8 +292,8 @@ export default function QuizMakerPage() {
                             className="my-4 flex h-48 w-80 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/60 text-slate-400 shadow-inner">
                             <span className="text-4xl">🖼️</span>
                             <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Media Preview
-            </span>
+                                Media Preview
+                            </span>
                         </div>
 
                         <div className="grid w-full max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
@@ -298,10 +304,10 @@ export default function QuizMakerPage() {
                                         key={optIdx}
                                         className={`relative flex items-center rounded-xl p-4 shadow-md transition ${theme.bg}`}
                                     >
-                  <span
-                      className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xl font-black text-white">
-                    {theme.shape}
-                  </span>
+                                        <span
+                                            className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xl font-black text-white">
+                                            {theme.shape}
+                                        </span>
 
                                         <input
                                             type="text"
@@ -330,60 +336,46 @@ export default function QuizMakerPage() {
                     </main>
 
                     <aside className="w-64 shrink-0 border-l border-slate-200 bg-white p-5 shadow-sm space-y-6">
-                        <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                            Question Settings
-                        </h3>
+                        <div>
+                            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-4">
+                                Quiz Settings
+                            </h3>
 
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">Time Limit</label>
-                            <select
-                                value={currentQ.timeLimit}
-                                onChange={(e) => {
-                                    const limit = Number(e.target.value);
-                                    setQuiz((prev) => {
-                                        const qs = [...prev.questions];
-                                        qs[activeIdx] = {...qs[activeIdx], timeLimit: limit};
-                                        return {...prev, questions: qs};
-                                    });
-                                }}
-                                className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
-                            >
-                                <option value={5}>5 seconds</option>
-                                <option value={10}>10 seconds</option>
-                                <option value={20}>20 seconds</option>
-                                <option value={30}>30 seconds</option>
-                                <option value={60}>60 seconds</option>
-                            </select>
-                        </div>
+                            <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-slate-600">
+                                    Time Limit (seconds)
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min={5}
+                                        step={5}
+                                        value={quiz.timeLimit}
+                                        onChange={(e) => {
+                                            const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+                                            setQuiz((prev) => ({...prev, timeLimit: val}));
+                                        }}
+                                        placeholder="e.g. 60"
+                                        className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
+                                    />
+                                    <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">
+                                        sec
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-slate-400">
+                                    Total: {Math.floor(quiz.timeLimit / 60)}m {quiz.timeLimit % 60}s
+                                </p>
+                            </div>
 
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">Points Multiplier</label>
-                            <select
-                                value={currentQ.points}
-                                onChange={(e) => {
-                                    const pts = Number(e.target.value);
-                                    setQuiz((prev) => {
-                                        const qs = [...prev.questions];
-                                        qs[activeIdx] = {...qs[activeIdx], points: pts};
-                                        return {...prev, questions: qs};
-                                    });
-                                }}
-                                className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
-                            >
-                                <option value={0}>0 points (No points)</option>
-                                <option value={1000}>1,000 points (Standard)</option>
-                                <option value={2000}>2,000 points (Double)</option>
-                            </select>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-2">
-                            <label className="text-xs font-bold text-slate-600">Public Quiz</label>
-                            <input
-                                type="checkbox"
-                                checked={quiz.isPublic}
-                                onChange={(e) => setQuiz((prev) => ({...prev, isPublic: e.target.checked}))}
-                                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                            />
+                            <div className="flex items-center justify-between pt-4">
+                                <label className="text-xs font-bold text-slate-600">Public Quiz</label>
+                                <input
+                                    type="checkbox"
+                                    checked={quiz.isPublic}
+                                    onChange={(e) => setQuiz((prev) => ({...prev, isPublic: e.target.checked}))}
+                                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                />
+                            </div>
                         </div>
 
                         <hr className="border-slate-200"/>

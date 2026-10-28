@@ -13,8 +13,6 @@ interface Question {
     id: number;
     questionText: string;
     mediaUrl?: string;
-    timeLimit: number;
-    points: number;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
@@ -22,6 +20,7 @@ interface Quiz {
     title: string;
     description?: string;
     isPublic?: boolean;
+    timeLimit: number;
     questions: Question[];
 }
 
@@ -65,13 +64,54 @@ function QuizViewerContent() {
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
     const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
-    const [hasAnswered, setHasAnswered] = useState<boolean>(false);
-    const [timeLeft, setTimeLeft] = useState<number>(20);
+
+    const [timeLeft, setTimeLeft] = useState<number>(0);
+
     const [isFinished, setIsFinished] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [resultMessage, setResultMessage] = useState<string | null>(null);
 
     const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+    const selectedAnswersRef = useRef<Record<number, number>>({});
+    selectedAnswersRef.current = selectedAnswers;
+
+    const handleSubmit = useCallback(async (finalAnswers: Record<number, number>) => {
+        if (timerRef.current) clearInterval(timerRef.current);
+        setIsSubmitting(true);
+        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+        try {
+            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/submit/${quizId}`;
+            const response = await fetch(backendUrl, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({selectedAnswers: finalAnswers}),
+            });
+
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                toast.error(data.message || "Failed to submit quiz");
+                return;
+            }
+
+            const result = await response.text();
+            setResultMessage(result);
+            toast.success("Quiz submitted successfully!");
+            setIsFinished(true);
+        } catch {
+            toast.error("Failed to submit quiz");
+        } finally {
+            setIsSubmitting(false);
+        }
+    }, [quizId]);
+
+    const handleTimeExpiry = useCallback(() => {
+        toast.warning("Time's up! Submitting your answers...");
+        handleSubmit(selectedAnswersRef.current);
+    }, [handleSubmit]);
 
     useEffect(() => {
         if (!quizId) return;
@@ -102,8 +142,10 @@ function QuizViewerContent() {
                     toast.error(data.message || "Failed to load quiz");
                     return;
                 }
-                const data = await res.json();
+                const data: Quiz = await res.json();
                 setQuiz(data);
+
+                setTimeLeft(data.timeLimit || 60);
             } catch {
                 toast.error("Failed to fetch quiz");
             } finally {
@@ -114,17 +156,8 @@ function QuizViewerContent() {
         fetchQuiz();
     }, [quizId, router]);
 
-    const activeQuestion: Question | undefined = quiz?.questions[currentIdx];
-
-    const handleTimeExpiry = useCallback(() => {
-        setHasAnswered(true);
-    }, []);
-
     useEffect(() => {
-        if (!activeQuestion || isFinished) return;
-
-        setTimeLeft(activeQuestion.timeLimit);
-        setHasAnswered(false);
+        if (!quiz || isFinished) return;
 
         if (timerRef.current) clearInterval(timerRef.current);
 
@@ -142,52 +175,19 @@ function QuizViewerContent() {
         return () => {
             if (timerRef.current) clearInterval(timerRef.current);
         };
-    }, [currentIdx, activeQuestion, isFinished, handleTimeExpiry]);
+    }, [quiz, isFinished, handleTimeExpiry]);
+
+    const activeQuestion: Question | undefined = quiz?.questions[currentIdx];
+
+    const hasAnsweredCurrent = Boolean(activeQuestion && selectedAnswers[activeQuestion.id] !== undefined);
 
     const handleSelectOption = (optionId: number) => {
         if (timeLeft === 0 || !activeQuestion) return;
-
-        if (timerRef.current) clearInterval(timerRef.current);
 
         setSelectedAnswers((prev) => ({
             ...prev,
             [activeQuestion.id]: optionId,
         }));
-
-        setHasAnswered(true);
-    };
-
-    const handleSubmit = async (finalAnswers: Record<number, number>) => {
-        setIsSubmitting(true);
-        const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-        try {
-            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/submit/${quizId}`;
-            const response = await fetch(backendUrl, {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({selectedAnswers: finalAnswers}),
-            });
-            console.log()
-            console.log(response);
-
-            if (!response.ok) {
-                const data = await response.json().catch(() => ({}));
-                toast.error(data.message || "Failed to submit quiz");
-                return;
-            }
-
-            const result = await response.text();
-            setResultMessage(result);
-            toast.success("Quiz submitted successfully!");
-            setIsFinished(true);
-        } catch {
-            toast.error("Failed to submit quiz");
-        } finally {
-            setIsSubmitting(false);
-        }
     };
 
     const handleNextQuestion = () => {
@@ -200,10 +200,10 @@ function QuizViewerContent() {
     };
 
     const handleRestart = () => {
+        if (quiz) setTimeLeft(quiz.timeLimit || 60);
         setCurrentIdx(0);
         setSelectedAnswers({});
         setResultMessage(null);
-        setHasAnswered(false);
         setIsFinished(false);
     };
 
@@ -271,8 +271,14 @@ function QuizViewerContent() {
 
     if (!activeQuestion) return null;
 
-    const timerPercentage = (timeLeft / activeQuestion.timeLimit) * 100;
-    const isCriticalTime = timeLeft <= 5 && timeLeft > 0;
+    const timerPercentage = quiz.timeLimit > 0 ? (timeLeft / quiz.timeLimit) * 100 : 0;
+    const isCriticalTime = timeLeft <= 10 && timeLeft > 0;
+
+    const formatTime = (secs: number) => {
+        const m = Math.floor(secs / 60).toString().padStart(2, "0");
+        const s = (secs % 60).toString().padStart(2, "0");
+        return `${m}:${s}`;
+    };
 
     return (
         <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-900 font-sans text-slate-800">
@@ -291,11 +297,20 @@ function QuizViewerContent() {
 
             <main className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-4 md:p-8">
                 <div
-                    className="flex w-full max-w-5xl items-center justify-between text-xs font-bold text-slate-400 px-2">
-                    <span>
+                    className="flex w-full max-w-5xl items-center justify-between text-xs font-bold px-2">
+                    <span className="text-slate-400">
                         Question {currentIdx + 1} of {quiz.questions.length}
                     </span>
-                    <span>{activeQuestion.points} pts</span>
+
+                    <span
+                        className={`rounded-lg px-2.5 py-1 font-mono text-sm font-black transition-colors ${
+                            isCriticalTime
+                                ? "bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse"
+                                : "bg-slate-800 text-indigo-400 border border-slate-700"
+                        }`}
+                    >
+                        ⏱ {formatTime(timeLeft)}
+                    </span>
                 </div>
 
                 <div className="w-full max-w-5xl">
@@ -326,7 +341,7 @@ function QuizViewerContent() {
                         let opacityClass = "opacity-100";
                         let ringClass = "";
 
-                        if (hasAnswered) {
+                        if (hasAnsweredCurrent) {
                             if (isSelected) {
                                 ringClass = "ring-4 ring-white shadow-2xl scale-[1.02] z-10";
                             } else {
@@ -355,9 +370,8 @@ function QuizViewerContent() {
                     })}
                 </div>
 
-
                 <div className="flex h-12 w-full max-w-5xl items-center justify-end px-2">
-                    {hasAnswered && (
+                    {hasAnsweredCurrent && (
                         <button
                             type="button"
                             disabled={isSubmitting}

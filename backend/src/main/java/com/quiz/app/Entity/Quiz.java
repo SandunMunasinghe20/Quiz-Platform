@@ -27,7 +27,7 @@ public class Quiz {
     private String description;
     private Boolean isPublic;
     private LocalDateTime createdAt;
-
+    private Long timeLimit;
 
     @OneToMany(
             mappedBy = "quiz",

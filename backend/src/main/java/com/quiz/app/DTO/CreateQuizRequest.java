@@ -1,6 +1,5 @@
 package com.quiz.app.DTO;
 
-import jakarta.persistence.Id;
 import lombok.*;
 
 import java.util.List;
@@ -16,5 +15,6 @@ public class CreateQuizRequest {
     private String title;
     private String description;
     private Boolean isPublic;
+    private Long timeLimit;
     private List<CreateQuestionRequest> questions;
 }
