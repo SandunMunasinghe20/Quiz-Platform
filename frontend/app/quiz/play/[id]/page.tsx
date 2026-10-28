@@ -3,6 +3,7 @@
 import React, {Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {toast} from "sonner";
 import {useParams, useRouter} from "next/navigation";
+import Navbar from "@/app/components/navbar";
 
 interface AnswerOption {
     id: number;
@@ -55,7 +56,7 @@ const THEMES = [
     },
 ] as const;
 
-function QuizViewerContent() {
+function QuizPlayContent() {
     const params = useParams();
     const quizId = params?.id as string;
     const router = useRouter();
@@ -281,14 +282,13 @@ function QuizViewerContent() {
     };
 
     return (
-        <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-900 font-sans text-slate-800">
+        <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#46178f] font-sans text-slate-800">
+            <Navbar/>
             <header
                 className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950 px-6 shadow-md">
                 <div className="flex items-center gap-3">
-                    <span
-                        className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
-                        QuizApp!
-                    </span>
+
+
                     <span className="max-w-xs truncate text-sm font-bold text-slate-200 md:max-w-md">
                         {quiz.title}
                     </span>
@@ -404,7 +404,7 @@ export default function QuizViewerPage() {
                 </div>
             }
         >
-            <QuizViewerContent/>
+            <QuizPlayContent/>
         </Suspense>
     );
 }

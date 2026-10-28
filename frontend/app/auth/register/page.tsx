@@ -102,7 +102,6 @@ export default function RegisterPage() {
                     </p>
                 </div>
 
-                {/* Form */}
                 <form className="mt-8 space-y-5" onSubmit={handleRegister}>
                     <div className="space-y-4">
                         {/* Email Field */}
@@ -130,7 +129,6 @@ export default function RegisterPage() {
                             />
                         </div>
 
-                        {/* Password Field */}
                         <div className="space-y-1.5">
                             <label
                                 htmlFor="password"
@@ -152,7 +150,6 @@ export default function RegisterPage() {
                             />
                         </div>
 
-                        {/* Role Selection */}
                         <div className="space-y-1.5">
                             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
                                 I am a
@@ -197,7 +194,6 @@ export default function RegisterPage() {
                         </div>
                     </div>
 
-                    {/* Submit Button */}
                     <button
                         type="submit"
                         disabled={isLoading}
@@ -207,7 +203,6 @@ export default function RegisterPage() {
                     </button>
                 </form>
 
-                {/* Footer */}
                 <p className="text-center text-sm text-slate-500">
                     Already have an account?{" "}
                     <Link
