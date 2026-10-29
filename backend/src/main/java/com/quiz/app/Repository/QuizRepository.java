@@ -9,5 +9,6 @@ import java.util.Optional;
 
 @Repository
 public interface QuizRepository extends JpaRepository<Quiz, Long> {
-    Optional<List<Quiz>> findByCreatorId(String name);
+    Optional<List<Quiz>> findByCreatorId(String id);
+
 }
