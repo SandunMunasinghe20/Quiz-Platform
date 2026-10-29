@@ -12,15 +12,17 @@ public interface QuizService {
 
     String createQuiz(CreateQuizRequest createQuizRequest, Authentication authentication);
 
-    QuizDTO getQuizById(Long id);
+    QuizDTO getQuizByIdForTeacher(Long id, Authentication authentication);
 
-    String submitQuiz(SubmitQuizDTO submitQuizDTO,Long id, Authentication authentication);
+    QuizDTO getQuizByIdForStudent(Long id, Authentication authentication);
+
+    String submitQuiz(SubmitQuizDTO submitQuizDTO, Long id, Authentication authentication);
 
     String deleteQuiz(Long id, Authentication authentication);
 
     List<Long> getAllQuizzes(Authentication authentication);
 
-    ReviewQuizDTO reviewQuiz(Long id, Authentication authentication);
+    ReviewQuizDTO reviewQuizByStudent(Long id, Authentication authentication);
 
     List<Long> reviewQuizList(Authentication authentication);
 

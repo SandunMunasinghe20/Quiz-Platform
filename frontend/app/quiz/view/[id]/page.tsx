@@ -64,7 +64,7 @@ function QuizViewerContent() {
 
             const backendUrl =
                 role === "teacher"
-                    ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${quizId}`
+                    ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${role}/${quizId}`
                     : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/review/${quizId}`;
 
             try {

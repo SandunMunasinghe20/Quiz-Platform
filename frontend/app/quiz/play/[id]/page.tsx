@@ -122,7 +122,9 @@ function QuizViewerContent() {
         const fetchQuiz = async () => {
             setIsLoading(true);
             const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${quizId}`;
+            const role = typeof window !== "undefined" ? localStorage.getItem("role") : null;
+
+            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${role}/${quizId}`;
             try {
                 const res = await fetch(backendUrl, {
                     method: "GET",
