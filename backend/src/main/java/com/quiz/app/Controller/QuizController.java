@@ -1,6 +1,6 @@
 package com.quiz.app.Controller;
 
-import com.quiz.app.DTO.CreateQuizRequest;
+import com.quiz.app.DTO.CreateQuizRequestDTO;
 import com.quiz.app.DTO.QuizDTO;
 import com.quiz.app.DTO.ReviewQuizDTO;
 import com.quiz.app.DTO.SubmitQuizDTO;
@@ -48,9 +48,9 @@ public class QuizController {
     }
 
     // @PreAuthorize("hasAuthority('teacher')")
-    @PostMapping("")
-    public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequest createQuizRequest, Authentication authentication) {
-        return ResponseEntity.ok(quizService.createQuiz(createQuizRequest, authentication));
+    @PostMapping(value = "")
+    public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
+        return ResponseEntity.ok(quizService.createQuiz(createQuizRequestDTO, authentication));
     }
 
     @PostMapping("/submit/{id}")

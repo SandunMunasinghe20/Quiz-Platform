@@ -9,11 +9,11 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreateQuestionRequest {
+public class CreateQuestionRequestDTO {
     private String questionText;
-    private String mediaUrl;
+    private byte[] imageData;
     private Integer timeLimit;
     private Double points;
     private Integer id;
-    private List<CreateOptionRequest> options;
+    private List<CreateOptionRequestDTO> options;
 }

@@ -5,6 +5,7 @@ import {toast} from "sonner";
 import {useParams, useRouter} from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/app/components/navbar";
+import Image from "next/image";
 
 interface AnswerOption {
     id: number;
@@ -15,7 +16,7 @@ interface AnswerOption {
 interface Question {
     id: number;
     questionText: string;
-    mediaUrl?: string;
+    imageData: File | null;
     orderIndex?: number;
     options: AnswerOption[];
 }
@@ -54,6 +55,25 @@ function QuizViewerContent() {
         if (typeof window !== "undefined") return localStorage.getItem("role");
         return null;
     });
+
+    function getImageMimeType(base64: string): string {
+        if (base64.startsWith("/9j/")) return "image/jpeg";
+        if (base64.startsWith("iVBORw0KGgo")) return "image/png";
+        if (base64.startsWith("R0lGOD")) return "image/gif";
+        if (base64.startsWith("UklGR")) return "image/webp";
+        if (base64.startsWith("PHN2Zy") || base64.startsWith("PD94bWw")) return "image/svg+xml";
+
+        return "image/jpeg";
+    }
+
+    function formatImageData(imageData: string): string {
+        if (imageData.startsWith("data:")) {
+            return imageData;
+        }
+        const mimeType = getImageMimeType(imageData);
+        return `data:${mimeType};base64,${imageData}`;
+    }
+
 
     useEffect(() => {
         if (!quizId) return;
@@ -217,6 +237,20 @@ function QuizViewerContent() {
                     <h2 className="text-xl font-black text-slate-800 md:text-2xl">
                         {activeQuestion.questionText || "Untitled Question"}
                     </h2>
+                </div>
+
+                <div className="relative mx-auto my-10">
+                    {activeQuestion.imageData && (
+                        <Image
+                            src={formatImageData(activeQuestion.imageData)}
+                            alt={activeQuestion.questionText || "Question visual reference"}
+                            width={600}
+                            height={400}
+                            className="rounded-lg object-contain"
+                            priority={false}
+                            unoptimized
+                        />
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

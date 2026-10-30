@@ -5,7 +5,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-public class CreateOptionRequest {
+public class CreateOptionRequestDTO {
     private String optionText;
     private Boolean isCorrect;
     private String id;

@@ -33,32 +33,33 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     @Transactional
-    public String createQuiz(CreateQuizRequest request, Authentication authentication) {
+    public String createQuiz(CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
         Quiz quiz = Quiz.builder()
                 .creatorId(Long.valueOf(authentication.getName()))
-                .title(request.getTitle())
-                .description(request.getDescription())
-                .isPublic(request.getIsPublic() != null ? request.getIsPublic() : true)
+                .title(createQuizRequestDTO.getTitle())
+                .description(createQuizRequestDTO.getDescription())
+                .isPublic(createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true)
                 .createdAt(LocalDateTime.now())
-                .timeLimit(request.getTimeLimit())
+                .timeLimit(createQuizRequestDTO.getTimeLimit())
                 .questions(new ArrayList<>())
                 .build();
 
-        if (request.getQuestions() != null) {
-            for (int i = 0; i < request.getQuestions().size(); i++) {
-                CreateQuestionRequest qDto = request.getQuestions().get(i);
+        if (createQuizRequestDTO.getQuestions() != null) {
+            for (int i = 0; i < createQuizRequestDTO.getQuestions().size(); i++) {
+                CreateQuestionRequestDTO qDto = createQuizRequestDTO.getQuestions().get(i);
 
                 Question question = Question.builder()
                         .questionText(qDto.getQuestionText())
-                        .mediaUrl(qDto.getMediaUrl())
+                        .imageData(qDto.getImageData())
                         .orderIndex(i)
+                        .imageData(qDto.getImageData())
                         .options(new ArrayList<>())
                         .build();
 
                 if (qDto.getOptions() != null) {
                     String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
                     for (int j = 0; j < qDto.getOptions().size(); j++) {
-                        CreateOptionRequest oDto = qDto.getOptions().get(j);
+                        CreateOptionRequestDTO oDto = qDto.getOptions().get(j);
                         QuestionOption option = QuestionOption.builder()
                                 .optionText(oDto.getOptionText())
                                 .isCorrect(Boolean.TRUE.equals(oDto.getIsCorrect()))
@@ -215,7 +216,7 @@ public class QuizServiceImpl implements QuizService {
                 .map(question -> QuestionDTO.builder()
                         .id(question.getId())
                         .questionText(question.getQuestionText())
-                        .mediaUrl(question.getMediaUrl())
+                        .imageData(question.getImageData())
                         .orderIndex(question.getOrderIndex())
                         .options(question.getOptions() != null
                                 ? question.getOptions().stream()
@@ -268,7 +269,7 @@ public class QuizServiceImpl implements QuizService {
                 .map(question -> QuestionDTO.builder()
                                  .id(question.getId())
                                  .questionText(question.getQuestionText())
-                                 .mediaUrl(question.getMediaUrl())
+                                 .imageData(question.getImageData())
                                  .orderIndex(question.getOrderIndex())
                                  .options(question.getOptions() == null ? List.of() :
                                          question.getOptions().stream()
@@ -302,7 +303,7 @@ public class QuizServiceImpl implements QuizService {
                 .map(question -> QuestionDTO.builder()
                                  .id(question.getId())
                                  .questionText(question.getQuestionText())
-                                 .mediaUrl(question.getMediaUrl())
+                                 .imageData(question.getImageData())
                                  .orderIndex(question.getOrderIndex())
                                  .options(question.getOptions() == null ? List.of() :
                                          question.getOptions().stream()

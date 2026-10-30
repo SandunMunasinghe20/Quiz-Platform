@@ -9,12 +9,12 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class CreateQuizRequest {
+public class CreateQuizRequestDTO {
     private Long id;
     private Long creatorId;
     private String title;
     private String description;
     private Boolean isPublic;
     private Long timeLimit;
-    private List<CreateQuestionRequest> questions;
+    private List<CreateQuestionRequestDTO> questions;
 }
