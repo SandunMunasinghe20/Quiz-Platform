@@ -6,6 +6,7 @@ import com.quiz.app.DTO.ReviewQuizDTO;
 import com.quiz.app.DTO.SubmitQuizDTO;
 import com.quiz.app.Service.QuizService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,43 +22,49 @@ public class QuizController {
         this.quizService = quizService;
     }
 
-    //@PreAuthorize("hasAuthority('teacher')")
+    @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/teacher/{id}")
     public ResponseEntity<QuizDTO> getQuizByIdForTeacher(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.getQuizByIdForTeacher(id, authentication));
     }
 
+    @PreAuthorize("hasAuthority('student')")
     @GetMapping("/student/{id}")
     public ResponseEntity<QuizDTO> getQuizByIdForStudent(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.getQuizByIdForStudent(id, authentication));
     }
 
+    @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/all")
     public ResponseEntity<List<Long>> getAllQuizzesByTeacher(Authentication authentication) {
         return ResponseEntity.ok(quizService.getAllQuizzes(authentication));
     }
 
+    @PreAuthorize("hasAuthority('student')")
     @GetMapping("/review/all")
     public ResponseEntity<List<Long>> getQuizListDoneByStudent(Authentication authentication) {
         return ResponseEntity.ok(quizService.reviewQuizList(authentication));
     }
 
+    @PreAuthorize("hasAuthority('student')")
     @GetMapping("/review/{id}")
     public ResponseEntity<ReviewQuizDTO> reviewQuizByStudent(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.reviewQuizByStudent(id, authentication));
     }
 
-    // @PreAuthorize("hasAuthority('teacher')")
+    @PreAuthorize("hasAuthority('teacher')")
     @PostMapping(value = "")
     public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
         return ResponseEntity.ok(quizService.createQuiz(createQuizRequestDTO, authentication));
     }
 
+    @PreAuthorize("hasAuthority('student')")
     @PostMapping("/submit/{id}")
     public ResponseEntity<String> submitQuiz(@RequestBody SubmitQuizDTO submitQuizDTO, @PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.submitQuiz(submitQuizDTO, id, authentication));
     }
 
+    @PreAuthorize("hasAuthority('teacher')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteQuiz(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.deleteQuiz(id, authentication));
