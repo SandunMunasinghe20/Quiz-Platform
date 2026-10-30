@@ -26,11 +26,6 @@ public class Question {
 
     private String mediaUrl;
 
-    @Column(nullable = false)
-    private Integer timeLimitSec = 20;
-
-    @Column(nullable = false)
-    private Double pointsMultiplier = 1.0;
 
     @Column(nullable = false)
     private Integer orderIndex;
@@ -46,6 +41,11 @@ public class Question {
             orphanRemoval = true
     )
     private List<QuestionOption> options = new ArrayList<>();
+
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    @Column(name = "quiz_image", columnDefinition = "LONGBLOB")
+    private byte[] imageData;
 
     public void addOption(QuestionOption option) {
         if (this.options == null) {

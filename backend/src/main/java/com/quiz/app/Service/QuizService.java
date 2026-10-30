@@ -1,6 +1,6 @@
 package com.quiz.app.Service;
 
-import com.quiz.app.DTO.CreateQuizRequest;
+import com.quiz.app.DTO.CreateQuizRequestDTO;
 import com.quiz.app.DTO.QuizDTO;
 import com.quiz.app.DTO.ReviewQuizDTO;
 import com.quiz.app.DTO.SubmitQuizDTO;
@@ -10,17 +10,19 @@ import java.util.List;
 
 public interface QuizService {
 
-    String createQuiz(CreateQuizRequest createQuizRequest, Authentication authentication);
+    String createQuiz(CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication);
 
-    QuizDTO getQuizById(Long id);
+    QuizDTO getQuizByIdForTeacher(Long id, Authentication authentication);
 
-    String submitQuiz(SubmitQuizDTO submitQuizDTO,Long id, Authentication authentication);
+    QuizDTO getQuizByIdForStudent(Long id, Authentication authentication);
+
+    String submitQuiz(SubmitQuizDTO submitQuizDTO, Long id, Authentication authentication);
 
     String deleteQuiz(Long id, Authentication authentication);
 
     List<Long> getAllQuizzes(Authentication authentication);
 
-    ReviewQuizDTO reviewQuiz(Long id, Authentication authentication);
+    ReviewQuizDTO reviewQuizByStudent(Long id, Authentication authentication);
 
     List<Long> reviewQuizList(Authentication authentication);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import {useState, FormEvent} from "react";
+import {FormEvent, useState} from "react";
 import {toast} from "sonner";
 import Link from "next/link";
 
@@ -59,9 +59,9 @@ export default function RegisterPage() {
                 return;
             }
 
-            const data = await response.text();
+            const message = await response.text();
 
-            toast.success(data || "Account created successfully!");
+            toast.success(message || "Account created successfully!");
             setEmail("");
             setPassword("");
             setRole("STUDENT");

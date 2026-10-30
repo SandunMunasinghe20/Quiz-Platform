@@ -47,6 +47,19 @@ export default function LoginPage() {
 
             if (!response.ok) {
                 const data = await response.json();
+                console.log(data);
+
+                const isNotVerified =
+                    data.errorCode === "EMAIL_NOT_VERIFIED" ||
+                    data.message?.toLowerCase().includes("verify your email first") ||
+                    response.status === 403;
+
+                if (isNotVerified) {
+                    toast.info("Please verify your email address.");
+                    router.push(`/auth/verify/email?email=${encodeURIComponent(email)}`);
+                    return;
+                }
+
                 toast.error(data.message);
                 return;
             }
@@ -149,10 +162,21 @@ export default function LoginPage() {
                             <span className="text-slate-600">Remember for 30 days</span>
                         </label>
                         <a
-                            href="#"
+                            href="/auth/forgot-password"
                             className="font-medium text-blue-600 hover:text-blue-500 hover:underline"
                         >
                             Forgot password?
+                        </a>
+                    </div>
+
+                    <div
+                        className="flex items-center justify-between rounded-lg bg-blue-50/70 border border-blue-100 px-3.5 py-2.5 text-xs text-slate-600">
+                        <span>Haven&apos;t verified your email yet?</span>
+                        <a
+                            href="/auth/verify/email"
+                            className="font-semibold text-blue-600 hover:text-blue-700 hover:underline shrink-0 ml-2"
+                        >
+                            Verify now &rarr;
                         </a>
                     </div>
 
