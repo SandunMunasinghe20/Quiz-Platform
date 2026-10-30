@@ -42,6 +42,11 @@ public class Question {
     )
     private List<QuestionOption> options = new ArrayList<>();
 
+    @Lob
+    @Basic(fetch = FetchType.LAZY)
+    @Column(name = "quiz_image", columnDefinition = "LONGBLOB")
+    private byte[] imageData;
+
     public void addOption(QuestionOption option) {
         if (this.options == null) {
             this.options = new ArrayList<>();
