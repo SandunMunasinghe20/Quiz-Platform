@@ -28,6 +28,7 @@ public class Quiz {
     private Boolean isPublic;
     private LocalDateTime createdAt;
     private Long timeLimit;
+    private String batch;
 
     @OneToMany(
             mappedBy = "quiz",

@@ -41,6 +41,7 @@ public class QuizServiceImpl implements QuizService {
                 .isPublic(createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true)
                 .createdAt(LocalDateTime.now())
                 .timeLimit(createQuizRequestDTO.getTimeLimit())
+                .batch(createQuizRequestDTO.getBatch() != null ? createQuizRequestDTO.getBatch().toLowerCase() : null)
                 .questions(new ArrayList<>())
                 .build();
 
@@ -91,12 +92,12 @@ public class QuizServiceImpl implements QuizService {
     public QuizDTO getQuizByIdForStudent(Long id, Authentication authentication) {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist"));
 
-        if (!quiz.getIsPublic())
-            if (!quiz.getCreatorId().toString().equals(authentication.getName()))
-                throw new ResourceNotFoundException("Quiz Not Found.");
+        if (Boolean.FALSE.equals(quiz.getIsPublic()))
+            throw new ResourceNotFoundException("Quiz is not public");
+
+        checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
         return mapToDTOForStudent(quiz);
-
     }
 
     @Override
@@ -105,6 +106,8 @@ public class QuizServiceImpl implements QuizService {
 
         if (!quiz.getIsPublic())
             throw new ForbiddenException("Quiz Is Not Public. Try Again Later.");
+
+        checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
         Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
 
@@ -136,6 +139,9 @@ public class QuizServiceImpl implements QuizService {
 
         User user = userRepository.findById(Long.valueOf(authentication.getName()))
                 .orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
+
+        if (questions == null || questions.isEmpty())
+            throw new IllegalStateException("Quiz contains no questions.");
 
         int scorePercentage = (int) Math.round(((double) score / questions.size()) * 100);
 
@@ -200,6 +206,8 @@ public class QuizServiceImpl implements QuizService {
 
         if (!quiz.getIsPublic())
             throw new ForbiddenException("You Are Not Alalowed To View This Quiz.");
+
+        checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
         QuizMarks quizMarks = quizMarksRepository.findFirstByQuizIdAndUserIdOrderByScoreDesc(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
                 new ResourceNotFoundException("Quiz Not Found."));
@@ -290,6 +298,7 @@ public class QuizServiceImpl implements QuizService {
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
                 .timeLimit(quiz.getTimeLimit())
+                .batch(quiz.getBatch())
                 .build();
     }
 
@@ -323,7 +332,19 @@ public class QuizServiceImpl implements QuizService {
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
                 .timeLimit(quiz.getTimeLimit())
+                .batch(quiz.getBatch())
                 .build();
+    }
+
+    private void checkStudentAccess(String batch, Long id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User Not Found."));
+
+        String email = user.getEmail();
+
+        if (email == null || email.length() < 3 || batch == null || !email.substring(0, 3).equalsIgnoreCase(batch))
+            throw new ForbiddenException("Not Allowed to Access this quiz.");
     }
 
 }

@@ -16,5 +16,6 @@ public class CreateQuizRequestDTO {
     private String description;
     private Boolean isPublic;
     private Long timeLimit;
+    private String batch;
     private List<CreateQuestionRequestDTO> questions;
 }
