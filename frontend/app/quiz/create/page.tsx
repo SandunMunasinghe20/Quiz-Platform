@@ -22,6 +22,7 @@ interface Quiz {
     description: string;
     isPublic: boolean;
     timeLimit: number;
+    batch: string;
     questions: Question[];
 }
 
@@ -51,6 +52,7 @@ export default function QuizMakerPage() {
         title: "Untitled Quiz",
         description: "",
         isPublic: true,
+        batch: "E21",
         timeLimit: 60,
         questions: [createNewQuestion()],
     });
@@ -204,6 +206,7 @@ export default function QuizMakerPage() {
                 isPublic: quiz.isPublic,
                 timeLimit: quiz.timeLimit,
                 questions: questionsPayload,
+                batch: quiz.batch,
             };
 
             console.log(payload)
@@ -489,13 +492,28 @@ export default function QuizMakerPage() {
                             </div>
 
                             <div className="flex items-center justify-between pt-4">
-                                <label className="text-xs font-bold text-slate-600">Public Quiz</label>
+                                <label className="text-s font-bold text-slate-600">Public Quiz</label>
                                 <input
                                     type="checkbox"
                                     checked={quiz.isPublic}
                                     onChange={(e) => setQuiz((prev) => ({...prev, isPublic: e.target.checked}))}
                                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
+                            </div>
+                        </div>
+
+                        <div className="text-sm font-bold flex items-center justify-between">
+                            Quiz For:
+                            <div className="relative grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <select
+                                    value={quiz.batch}
+                                    onChange={(e) => setQuiz({...quiz, batch: e.target.value})}
+                                >
+                                    <option value="E21">E 21</option>
+                                    <option value="E22">E 22</option>
+                                    <option value="E23">E 23</option>
+                                    <option value="E24">E 24</option>
+                                </select>
                             </div>
                         </div>
 
