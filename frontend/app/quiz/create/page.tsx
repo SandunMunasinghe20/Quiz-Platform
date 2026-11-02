@@ -1,8 +1,9 @@
 "use client";
 
-import React, {useEffect, useState} from "react";
+import React, {useEffect, useMemo, useState} from "react";
 import {toast} from "sonner";
 import Navbar from "@/app/components/navbar";
+import {FileUploader} from "react-drag-drop-files";
 
 interface AnswerOption {
     optionText: string;
@@ -11,8 +12,8 @@ interface AnswerOption {
 
 interface Question {
     questionText: string;
-    mediaUrl: string;
     points: number;
+    imageData: File | null;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
@@ -21,6 +22,7 @@ interface Quiz {
     description: string;
     isPublic: boolean;
     timeLimit: number;
+    batch: string;
     questions: Question[];
 }
 
@@ -33,7 +35,7 @@ const THEMES = [
 
 const createNewQuestion = (): Question => ({
     questionText: "",
-    mediaUrl: "",
+    imageData: null,
     points: 1000,
     options: [
         {optionText: "", isCorrect: false},
@@ -43,11 +45,14 @@ const createNewQuestion = (): Question => ({
     ],
 });
 
+const fileTypes = ["jpg", "png", "gif"];
+
 export default function QuizMakerPage() {
     const [quiz, setQuiz] = useState<Quiz>({
         title: "Untitled Quiz",
         description: "",
         isPublic: true,
+        batch: "E21",
         timeLimit: 60,
         questions: [createNewQuestion()],
     });
@@ -56,12 +61,45 @@ export default function QuizMakerPage() {
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [token, setToken] = useState<string | null>(null);
 
+    const currentQ = quiz.questions[activeIdx];
+
+    const previewUrl = useMemo(() => {
+        if (!currentQ?.imageData) return null;
+        return URL.createObjectURL(currentQ.imageData);
+    }, [currentQ?.imageData]);
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+            }
+        };
+    }, [previewUrl]);
+
     useEffect(() => {
         const storedToken = localStorage.getItem("token");
         if (storedToken) setToken(storedToken);
     }, []);
 
-    const currentQ = quiz.questions[activeIdx];
+    const handleImageChange = (uploadedFile: File | null) => {
+        setQuiz((prev) => {
+            const qs = [...prev.questions];
+            qs[activeIdx] = {
+                ...qs[activeIdx],
+                imageData: uploadedFile || null,
+            };
+            return {...prev, questions: qs};
+        });
+    };
+
+    const handleRemoveImage = () => {
+        handleImageChange(null);
+    };
+
+    const fileToByteArray = async (file: File): Promise<number[]> => {
+        const arrayBuffer = await file.arrayBuffer();
+        return Array.from(new Uint8Array(arrayBuffer));
+    };
 
     const handleQuestionTextChange = (val: string) => {
         setQuiz((prev) => {
@@ -103,6 +141,7 @@ export default function QuizMakerPage() {
         e.stopPropagation();
         const cloned: Question = {
             ...quiz.questions[idx],
+            imageData: quiz.questions[idx].imageData,
             options: quiz.questions[idx].options.map((o) => ({...o})) as Question["options"],
         };
         setQuiz((prev) => {
@@ -152,14 +191,36 @@ export default function QuizMakerPage() {
         const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
         try {
+            const questionsPayload = await Promise.all(
+                quiz.questions.map(async (q) => ({
+                    questionText: q.questionText,
+                    points: q.points,
+                    imageData: q.imageData ? await fileToByteArray(q.imageData) : null,
+                    options: q.options,
+                }))
+            );
+
+            const payload = {
+                title: quiz.title,
+                description: quiz.description,
+                isPublic: quiz.isPublic,
+                timeLimit: quiz.timeLimit,
+                questions: questionsPayload,
+                batch: quiz.batch,
+            };
+
+            console.log(payload)
+
             const response = await fetch(`${backendUrl}/api/quiz`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     ...(token ? {Authorization: `Bearer ${token}`} : {}),
                 },
-                body: JSON.stringify(quiz),
+                body: JSON.stringify(payload),
             });
+
+            ;
 
             if (!response.ok) {
                 let errMessage = "Failed to save quiz";
@@ -228,7 +289,14 @@ export default function QuizMakerPage() {
                                 >
                                     <div
                                         className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                                        <span>{idx + 1}. Quiz</span>
+                                        <span className="flex items-center gap-1.5">
+                                            {idx + 1}. Quiz
+                                            {q.imageData && (
+                                                <span title="Image attached" className="text-indigo-600">
+                                                    📷
+                                                </span>
+                                            )}
+                                        </span>
                                         <div className="flex gap-1 opacity-0 transition group-hover:opacity-100">
                                             <button
                                                 onClick={(e) => handleDuplicate(idx, e)}
@@ -277,7 +345,8 @@ export default function QuizMakerPage() {
                         </button>
                     </aside>
 
-                    <main className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-6 md:p-10">
+                    <main
+                        className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-6 md:p-10 gap-6">
                         <div className="w-full max-w-4xl">
                             <input
                                 type="text"
@@ -288,12 +357,67 @@ export default function QuizMakerPage() {
                             />
                         </div>
 
-                        <div
-                            className="my-4 flex h-48 w-80 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white/60 text-slate-400 shadow-inner">
-                            <span className="text-4xl">🖼️</span>
-                            <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                                Media Preview
-                            </span>
+                        <div className="w-full max-w-xl flex flex-col items-center justify-center my-auto">
+                            {previewUrl ? (
+                                <div
+                                    className="relative group w-full h-56 md:h-64 rounded-2xl border-2 border-slate-200 bg-white shadow-sm overflow-hidden flex items-center justify-center">
+                                    <img
+                                        src={previewUrl}
+                                        alt="Uploaded Preview"
+                                        className="w-full h-full object-contain p-3"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={handleRemoveImage}
+                                        aria-label="Remove image"
+                                        className="absolute top-3 right-3 rounded-full bg-slate-900/70 p-2 text-white shadow backdrop-blur-sm transition hover:bg-slate-900 focus:outline-none"
+                                    >
+                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth="2"
+                                                d="M6 18L18 6M6 6l12 12"
+                                            />
+                                        </svg>
+                                    </button>
+                                </div>
+                            ) : (
+                                <div
+                                    className="w-full h-52 md:h-56 rounded-2xl border-2 border-dashed border-slate-300 bg-white p-4 transition-colors hover:border-indigo-500 hover:bg-slate-50 shadow-sm flex items-center justify-center text-center">
+                                    <FileUploader
+                                        key={activeIdx}
+                                        handleChange={handleImageChange}
+                                        name={`file-${activeIdx}`}
+                                        types={fileTypes}
+                                        classes="w-full h-full flex flex-col items-center justify-center cursor-pointer"
+                                    >
+                                        <div className="flex flex-col items-center pointer-events-none space-y-2">
+                                            <div
+                                                className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                                                <svg
+                                                    className="w-6 h-6"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                        strokeWidth="1.75"
+                                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                                    />
+                                                </svg>
+                                            </div>
+                                            <div className="text-sm font-semibold text-slate-700">
+                                                <span className="text-indigo-600">Upload an image</span> for this
+                                                question
+                                            </div>
+                                            <span className="text-xs text-slate-400">PNG, JPG, or GIF up to 5MB</span>
+                                        </div>
+                                    </FileUploader>
+                                </div>
+                            )}
                         </div>
 
                         <div className="grid w-full max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
@@ -368,13 +492,28 @@ export default function QuizMakerPage() {
                             </div>
 
                             <div className="flex items-center justify-between pt-4">
-                                <label className="text-xs font-bold text-slate-600">Public Quiz</label>
+                                <label className="text-s font-bold text-slate-600">Public Quiz</label>
                                 <input
                                     type="checkbox"
                                     checked={quiz.isPublic}
                                     onChange={(e) => setQuiz((prev) => ({...prev, isPublic: e.target.checked}))}
                                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
+                            </div>
+                        </div>
+
+                        <div className="text-sm font-bold flex items-center justify-between">
+                            Quiz For:
+                            <div className="relative grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <select
+                                    value={quiz.batch}
+                                    onChange={(e) => setQuiz({...quiz, batch: e.target.value})}
+                                >
+                                    <option value="E21">E 21</option>
+                                    <option value="E22">E 22</option>
+                                    <option value="E23">E 23</option>
+                                    <option value="E24">E 24</option>
+                                </select>
                             </div>
                         </div>
 
@@ -388,6 +527,14 @@ export default function QuizMakerPage() {
                                     <span className="font-semibold text-emerald-600">Set</span>
                                 ) : (
                                     <span className="font-semibold text-amber-600">Empty</span>
+                                )}
+                            </div>
+                            <div>
+                                Image:{" "}
+                                {currentQ.imageData ? (
+                                    <span className="font-semibold text-emerald-600">Attached</span>
+                                ) : (
+                                    <span className="font-semibold text-slate-400">None</span>
                                 )}
                             </div>
                             <div>

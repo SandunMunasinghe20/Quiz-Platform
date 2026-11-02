@@ -33,33 +33,34 @@ public class QuizServiceImpl implements QuizService {
 
     @Override
     @Transactional
-    public String createQuiz(CreateQuizRequest request, Authentication authentication) {
+    public String createQuiz(CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
         Quiz quiz = Quiz.builder()
                 .creatorId(Long.valueOf(authentication.getName()))
-                .title(request.getTitle())
-                .description(request.getDescription())
-                .isPublic(request.getIsPublic() != null ? request.getIsPublic() : true)
+                .title(createQuizRequestDTO.getTitle())
+                .description(createQuizRequestDTO.getDescription())
+                .isPublic(createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true)
                 .createdAt(LocalDateTime.now())
-                .timeLimit(request.getTimeLimit())
+                .timeLimit(createQuizRequestDTO.getTimeLimit())
+                .batch(createQuizRequestDTO.getBatch() != null ? createQuizRequestDTO.getBatch().toLowerCase() : null)
                 .questions(new ArrayList<>())
                 .build();
 
-        if (request.getQuestions() != null) {
-            for (int i = 0; i < request.getQuestions().size(); i++) {
-                CreateQuestionRequest qDto = request.getQuestions().get(i);
+        if (createQuizRequestDTO.getQuestions() != null) {
+            for (int i = 0; i < createQuizRequestDTO.getQuestions().size(); i++) {
+                CreateQuestionRequestDTO qDto = createQuizRequestDTO.getQuestions().get(i);
 
                 Question question = Question.builder()
                         .questionText(qDto.getQuestionText())
-                        .mediaUrl(qDto.getMediaUrl())
-                        .pointsMultiplier(qDto.getPoints() != null ? (qDto.getPoints() / 1000.0) : 1.0)
+                        .imageData(qDto.getImageData())
                         .orderIndex(i)
+                        .imageData(qDto.getImageData())
                         .options(new ArrayList<>())
                         .build();
 
                 if (qDto.getOptions() != null) {
                     String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
                     for (int j = 0; j < qDto.getOptions().size(); j++) {
-                        CreateOptionRequest oDto = qDto.getOptions().get(j);
+                        CreateOptionRequestDTO oDto = qDto.getOptions().get(j);
                         QuestionOption option = QuestionOption.builder()
                                 .optionText(oDto.getOptionText())
                                 .isCorrect(Boolean.TRUE.equals(oDto.getIsCorrect()))
@@ -77,17 +78,38 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public QuizDTO getQuizById(Long id) {
+    public QuizDTO getQuizByIdForTeacher(Long id, Authentication authentication) {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist"));
-        return mapToDTO(quiz);
+
+        if (!quiz.getIsPublic())
+            if (!quiz.getCreatorId().toString().equals(authentication.getName()))
+                throw new ResourceNotFoundException("Quiz Not Found.");
+
+        return mapToDTOForTeacher(quiz);
+    }
+
+    @Override
+    public QuizDTO getQuizByIdForStudent(Long id, Authentication authentication) {
+        Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist"));
+
+        if (Boolean.FALSE.equals(quiz.getIsPublic()))
+            throw new ResourceNotFoundException("Quiz is not public");
+
+        checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
+
+        return mapToDTOForStudent(quiz);
     }
 
     @Override
     public String submitQuiz(SubmitQuizDTO submitQuizDTO, Long id, Authentication authentication) {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist For Given Quiz Id."));
 
-        Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
+        if (!quiz.getIsPublic())
+            throw new ForbiddenException("Quiz Is Not Public. Try Again Later.");
 
+        checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
+
+        Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
 
         if (userAnswers == null)
             throw new IllegalArgumentException("Selected Answers Empty.");
@@ -117,6 +139,9 @@ public class QuizServiceImpl implements QuizService {
 
         User user = userRepository.findById(Long.valueOf(authentication.getName()))
                 .orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
+
+        if (questions == null || questions.isEmpty())
+            throw new IllegalStateException("Quiz contains no questions.");
 
         int scorePercentage = (int) Math.round(((double) score / questions.size()) * 100);
 
@@ -151,7 +176,7 @@ public class QuizServiceImpl implements QuizService {
         Quiz quiz = quizRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz Not Found."));
 
-        if (!quiz.getCreatorId().toString().equals(id.toString()))
+        if (!quiz.getCreatorId().toString().equals(authentication.getName()))
             throw new ForbiddenException("Only Owner Can Delete Quizzes.");
 
         quizRepository.delete(quiz);
@@ -172,9 +197,17 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public ReviewQuizDTO reviewQuiz(Long id, Authentication authentication) {
+    public ReviewQuizDTO reviewQuizByStudent(Long id, Authentication authentication) {
 
         if (id == null) throw new IllegalArgumentException("Quiz Id Missing.");
+
+        Quiz quiz = quizRepository.findById(id).orElseThrow(() ->
+                new ResourceNotFoundException("Quiz Not Found."));
+
+        if (!quiz.getIsPublic())
+            throw new ForbiddenException("You Are Not Alalowed To View This Quiz.");
+
+        checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
         QuizMarks quizMarks = quizMarksRepository.findFirstByQuizIdAndUserIdOrderByScoreDesc(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
                 new ResourceNotFoundException("Quiz Not Found."));
@@ -191,9 +224,8 @@ public class QuizServiceImpl implements QuizService {
                 .map(question -> QuestionDTO.builder()
                         .id(question.getId())
                         .questionText(question.getQuestionText())
-                        .mediaUrl(question.getMediaUrl())
+                        .imageData(question.getImageData())
                         .orderIndex(question.getOrderIndex())
-                        .pointsMultiplier(question.getPointsMultiplier())
                         .options(question.getOptions() != null
                                 ? question.getOptions().stream()
                                   .filter(Objects::nonNull)
@@ -235,14 +267,104 @@ public class QuizServiceImpl implements QuizService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<StudentScoreProjectionDTO> getStudentMarks(Long id, Authentication authentication) {
+        Quiz quiz = quizRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz Not Found with id: " + id));
 
-    private QuizDTO mapToDTO(Quiz quiz) {
+        String currentUserId = authentication.getName();
+        if (!String.valueOf(quiz.getCreatorId()).equals(currentUserId)) {
+            throw new ForbiddenException("Only the quiz owner can view student marks.");
+        }
+
+        return quizMarksRepository.findByQuizIdAndHighestScore(id);
+
+    }
+
+    private QuizDTO mapToDTOForTeacher(Quiz quiz) {
+        List<Question> questionList = quiz.getQuestions();
+
+        List<QuestionDTO> questionDTOList = (questionList == null) ? List.of() :
+                questionList.stream()
+                .filter(Objects::nonNull)
+                .map(question -> QuestionDTO.builder()
+                                 .id(question.getId())
+                                 .questionText(question.getQuestionText())
+                                 .imageData(question.getImageData())
+                                 .orderIndex(question.getOrderIndex())
+                                 .options(question.getOptions() == null ? List.of() :
+                                         question.getOptions().stream()
+                                         .filter(Objects::nonNull)
+                                         .map(option -> QuestionOptionDTO.builder()
+                                                        .id(option.getId())
+                                                        .optionText(option.getOptionText())
+                                                        .isCorrect(option.getIsCorrect())
+                                                        .build())
+                                         .toList()
+                                 )
+                                 .build())
+                .toList();
+
         return QuizDTO.builder()
                 .id(quiz.getId())
-                .questions(quiz.getQuestions())
+                .questions(questionDTOList)
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
                 .timeLimit(quiz.getTimeLimit())
+                .batch(quiz.getBatch())
                 .build();
     }
+
+
+    private QuizDTO mapToDTOForStudent(Quiz quiz) {
+        List<Question> questionList = quiz.getQuestions();
+
+        List<QuestionDTO> questionDTOList = (questionList == null) ? List.of() :
+                questionList.stream()
+                .filter(Objects::nonNull)
+                .map(question -> QuestionDTO.builder()
+                                 .id(question.getId())
+                                 .questionText(question.getQuestionText())
+                                 .imageData(question.getImageData())
+                                 .orderIndex(question.getOrderIndex())
+                                 .options(question.getOptions() == null ? List.of() :
+                                         question.getOptions().stream()
+                                         .filter(Objects::nonNull)
+                                         .map(option -> QuestionOptionDTO.builder()
+                                                        .id(option.getId())
+                                                        .optionText(option.getOptionText())   // answer removed
+                                                        .build())
+                                         .toList()
+                                 )
+                                 .build())
+                .toList();
+
+        return QuizDTO.builder()
+                .id(quiz.getId())
+                .questions(questionDTOList)
+                .title(quiz.getTitle())
+                .creatorId(quiz.getCreatorId())
+                .timeLimit(quiz.getTimeLimit())
+                .batch(quiz.getBatch())
+                .build();
+    }
+
+    private void checkStudentAccess(String batch, Long id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User Not Found."));
+
+        String email = user.getEmail();
+        System.out.println("email " + email + "\n");
+        System.out.println(batch);
+
+        if (email == null || email.length() < 3 || batch == null)
+            throw new ForbiddenException("Compulsory data missing.");
+
+        if (!email.substring(0, 3).equalsIgnoreCase(batch))
+            throw new ForbiddenException("Not Allowed to Access this quiz. Try using your eng email.");
+
+    }
+
 }

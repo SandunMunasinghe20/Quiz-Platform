@@ -1,7 +1,6 @@
 package com.quiz.app.DTO;
 
 
-import com.quiz.app.Entity.QuizSubmissionAnswer;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,6 +15,7 @@ import java.util.Map;
 public class ReviewQuizDTO {
 
     private Long quizId;
+    private Long studentId;
     private String quizTitle;
     private Integer score;
     private Integer totalQuestions;

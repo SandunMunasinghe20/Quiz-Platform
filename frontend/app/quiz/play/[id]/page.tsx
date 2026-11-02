@@ -3,7 +3,7 @@
 import React, {Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {toast} from "sonner";
 import {useParams, useRouter} from "next/navigation";
-import Navbar from "@/app/components/navbar";
+import Image from "next/image";
 
 interface AnswerOption {
     id: number;
@@ -13,7 +13,7 @@ interface AnswerOption {
 interface Question {
     id: number;
     questionText: string;
-    mediaUrl?: string;
+    imageData: File | null;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
@@ -123,7 +123,9 @@ function QuizPlayContent() {
         const fetchQuiz = async () => {
             setIsLoading(true);
             const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${quizId}`;
+            const role = typeof window !== "undefined" ? localStorage.getItem("role") : null;
+
+            const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${role}/${quizId}`;
             try {
                 const res = await fetch(backendUrl, {
                     method: "GET",
@@ -145,6 +147,7 @@ function QuizPlayContent() {
                 }
                 const data: Quiz = await res.json();
                 setQuiz(data);
+                console.log(data);
 
                 setTimeLeft(data.timeLimit || 60);
             } catch {
@@ -200,6 +203,14 @@ function QuizPlayContent() {
         }
     };
 
+    const handlePreviousQuestion = () => {
+        if (!quiz) return;
+        if (currentIdx > 0)
+            setCurrentIdx((prev) => prev - 1);
+        else
+            return;
+    };
+
     const handleRestart = () => {
         if (quiz) setTimeLeft(quiz.timeLimit || 60);
         setCurrentIdx(0);
@@ -207,6 +218,25 @@ function QuizPlayContent() {
         setResultMessage(null);
         setIsFinished(false);
     };
+
+    function getImageMimeType(base64: string): string {
+        if (base64.startsWith("/9j/")) return "image/jpeg";
+        if (base64.startsWith("iVBORw0KGgo")) return "image/png";
+        if (base64.startsWith("R0lGOD")) return "image/gif";
+        if (base64.startsWith("UklGR")) return "image/webp";
+        if (base64.startsWith("PHN2Zy") || base64.startsWith("PD94bWw")) return "image/svg+xml";
+
+        return "image/jpeg";
+    }
+
+    function formatImageData(imageData: string): string {
+        if (imageData.startsWith("data:")) {
+            return imageData;
+        }
+        const mimeType = getImageMimeType(imageData);
+        return `data:${mimeType};base64,${imageData}`;
+    }
+
 
     if (isLoading) {
         return (
@@ -321,15 +351,29 @@ function QuizPlayContent() {
                     </div>
                 </div>
 
-                <div className="w-full max-w-5xl px-2">
+                <div className="w-full max-w-5xl px-2 mt-7">
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
                         <div
                             className={`h-full transition-all duration-1000 ease-linear ${
-                                isCriticalTime ? "bg-red-500" : "bg-indigo-500"
+                                isCriticalTime ? "bg-red-500" : "bg-green-400"
                             }`}
                             style={{width: `${timerPercentage}%`}}
                         />
                     </div>
+                </div>
+
+                <div className="relative mx-auto my-10">
+                    {activeQuestion.imageData && (
+                        <Image
+                            src={formatImageData(activeQuestion.imageData)}
+                            alt={activeQuestion.questionText || "Question visual reference"}
+                            width={600}
+                            height={400}
+                            className="rounded-lg object-contain"
+                            priority={false}
+                            unoptimized
+                        />
+                    )}
                 </div>
 
                 <div className="grid w-full max-w-5xl grid-cols-1 gap-3 pt-4 pb-2 md:grid-cols-2 md:gap-4">
@@ -370,8 +414,23 @@ function QuizPlayContent() {
                     })}
                 </div>
 
-                <div className="flex h-12 w-full max-w-5xl items-center justify-end px-2">
-                    {hasAnsweredCurrent && (
+                <div className="flex h-12 w-full max-w-5xl justify-between px-2">
+
+                    {(currentIdx >= 0 &&
+                        <button
+                            type="button"
+                            disabled={currentIdx === 0}
+                            onClick={handlePreviousQuestion}
+                            className="rounded-xl bg-white px-6 py-2.5 text-sm font-black text-slate-900 shadow-md transition hover:bg-slate-200 active:scale-95 disabled:opacity-50"
+                        >
+
+                            Previous Question
+
+                        </button>
+                    )}
+
+
+                    {(
                         <button
                             type="button"
                             disabled={isSubmitting}
@@ -385,6 +444,8 @@ function QuizPlayContent() {
                                     : "Submit Quiz 🏆"}
                         </button>
                     )}
+
+
                 </div>
             </main>
         </div>

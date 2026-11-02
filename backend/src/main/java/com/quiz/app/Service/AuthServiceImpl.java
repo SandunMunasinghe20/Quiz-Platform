@@ -65,20 +65,20 @@ public class AuthServiceImpl implements AuthService {
             throw new BadCredentialsException("Invalid password");
 
         return new String[]{
-                generateJwtToken(user.getId()),
+                generateJwtToken(user.getId(), user.getRole()),
                 String.valueOf(user.getRole())
         };
 
     }
 
 
-    private String generateJwtToken(Long userId) {
+    private String generateJwtToken(Long userId, String role) {
         long nowMillis = System.currentTimeMillis();
         long expirationMillis = nowMillis + (1000 * 60 * 120); // 2h
 
         return Jwts.builder()
                 .subject(String.valueOf(userId))
-                .claim("type", "ACCESS_TOKEN")
+                .claim("role", role)
                 .issuedAt(new Date(nowMillis))
                 .expiration(new Date(expirationMillis))
                 .signWith(getSignKey(), SignatureAlgorithm.HS512)

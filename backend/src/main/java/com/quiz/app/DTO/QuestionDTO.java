@@ -16,7 +16,7 @@ public class QuestionDTO {
 
     private Long id;
     private String questionText;
-    private String mediaUrl;
+    private byte[] imageData;
     private Integer timeLimitSec = 20;
 
     private Double pointsMultiplier = 1.0;
