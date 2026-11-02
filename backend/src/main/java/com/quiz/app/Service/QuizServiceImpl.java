@@ -267,6 +267,20 @@ public class QuizServiceImpl implements QuizService {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<StudentScoreProjectionDTO> getStudentMarks(Long id, Authentication authentication) {
+        Quiz quiz = quizRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz Not Found with id: " + id));
+
+        String currentUserId = authentication.getName();
+        if (!String.valueOf(quiz.getCreatorId()).equals(currentUserId)) {
+            throw new ForbiddenException("Only the quiz owner can view student marks.");
+        }
+
+        return quizMarksRepository.findByQuizIdAndHighestScore(id);
+
+    }
 
     private QuizDTO mapToDTOForTeacher(Quiz quiz) {
         List<Question> questionList = quiz.getQuestions();
@@ -342,9 +356,15 @@ public class QuizServiceImpl implements QuizService {
                 .orElseThrow(() -> new ResourceNotFoundException("User Not Found."));
 
         String email = user.getEmail();
+        System.out.println("email " + email + "\n");
+        System.out.println(batch);
 
-        if (email == null || email.length() < 3 || batch == null || !email.substring(0, 3).equalsIgnoreCase(batch))
-            throw new ForbiddenException("Not Allowed to Access this quiz.");
+        if (email == null || email.length() < 3 || batch == null)
+            throw new ForbiddenException("Compulsory data missing.");
+
+        if (!email.substring(0, 3).equalsIgnoreCase(batch))
+            throw new ForbiddenException("Not Allowed to Access this quiz. Try using your eng email.");
+
     }
 
 }
