@@ -83,7 +83,6 @@ export default function LoginPage() {
             <div
                 className="w-full max-w-md space-y-8 rounded-2xl bg-white p-8 shadow-xl shadow-slate-200/50 border border-slate-100">
 
-                {/* Header */}
                 <div className="text-center space-y-2">
                     <div
                         className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-500/20">
@@ -109,7 +108,6 @@ export default function LoginPage() {
                     </p>
                 </div>
 
-                {/* Form */}
                 <form className="mt-8 space-y-5" onSubmit={(e) => e.preventDefault()}>
                     <div className="space-y-4">
 
@@ -152,7 +150,6 @@ export default function LoginPage() {
                         </div>
                     </div>
 
-                    {/* Options Row */}
                     <div className="flex items-center justify-between text-sm">
                         <label className="flex items-center gap-2 cursor-pointer select-none">
                             <input
@@ -180,7 +177,6 @@ export default function LoginPage() {
                         </a>
                     </div>
 
-                    {/* Submit Button */}
                     <button
                         type="submit"
                         className="w-full rounded-lg bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:scale-[0.99] transition"
@@ -190,7 +186,6 @@ export default function LoginPage() {
                     </button>
                 </form>
 
-                {/* Footer */}
                 <p className="text-center text-sm text-slate-500">
                     Don&apos;t have an account?{' '}
                     <a href="/auth/register" className="font-semibold text-blue-600 hover:underline">
