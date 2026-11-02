@@ -62,6 +62,15 @@ export default function QuizCard({
                 >
                     {role === "teacher" ? "View Quiz" : "Review Answers"}
                 </button>
+                {role === "teacher" && (
+                    <button
+                        type="button"
+                        onClick={() => router.push(`/quiz/analytics/${id}`)}
+                        className="flex-1 rounded-lg bg-indigo-50 px-3 py-2 text-center text-xs font-bold text-indigo-700 transition hover:bg-indigo-100"
+
+                    >Student Marks
+                    </button>
+                )}
                 {role === "teacher" && onDelete && id && (
                     <button
                         type="button"
