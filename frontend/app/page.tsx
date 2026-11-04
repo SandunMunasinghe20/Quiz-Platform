@@ -50,6 +50,7 @@ export default function HomePage() {
         if (trimmedId) {
             setLoading(true);
             router.push(`/quiz/play/${trimmedId}`);
+            setLoading(false);
         }
     };
 
@@ -85,6 +86,7 @@ export default function HomePage() {
                                 className="w-full p-3 bg-neutral-900 hover:bg-neutral-800 active:scale-[0.98] text-white text-base font-bold rounded-lg transition duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
                             >
                                 {loading ? "Loading..." : "Join Quiz"}
+
                             </button>
                         </form>
                     </div>

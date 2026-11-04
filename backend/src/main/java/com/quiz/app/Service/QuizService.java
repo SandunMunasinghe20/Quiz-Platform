@@ -1,9 +1,6 @@
 package com.quiz.app.Service;
 
-import com.quiz.app.DTO.CreateQuizRequestDTO;
-import com.quiz.app.DTO.QuizDTO;
-import com.quiz.app.DTO.ReviewQuizDTO;
-import com.quiz.app.DTO.SubmitQuizDTO;
+import com.quiz.app.DTO.*;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
