@@ -7,8 +7,21 @@ import Link from "next/link";
 import Navbar from "@/app/components/navbar";
 import QuizCard from "@/app/components/quiz-card/quiz-card";
 
+interface SpringPage<T> {
+    content: T[];
+    totalPages: number;
+    totalElements: number;
+    number: number;
+    first: boolean;
+    last: boolean;
+    empty: boolean;
+}
+
 export default function QuizzesPage() {
     const [quizIds, setQuizIds] = useState<number[]>([]);
+    const [currentPage, setCurrentPage] = useState<number>(0);
+    const [totalPages, setTotalPages] = useState<number>(0);
+
     const [isLoading, setIsLoading] = useState(true);
     const [deletingId, setDeletingId] = useState<number | string | null>(null);
     const router = useRouter();
@@ -26,13 +39,13 @@ export default function QuizzesPage() {
             return;
         }
 
-        const fetchQuizzes = async () => {
+        const fetchQuizzes = async (page: number) => {
             setIsLoading(true);
 
             const backendUrl =
                 storedRole === "teacher"
-                    ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/all`
-                    : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/review/all`;
+                    ? `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/all/${page}`
+                    : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/review/all/${page}`;
 
             try {
                 const res = await fetch(backendUrl, {
@@ -54,8 +67,11 @@ export default function QuizzesPage() {
                     toast.error(data.message || "Failed to load quizzes");
                     return;
                 }
-                const data: number[] = await res.json();
-                setQuizIds(Array.isArray(data) ? data : []);
+
+
+                const data: SpringPage<number> = await res.json();
+                setQuizIds(Array.isArray(data.content) ? data.content : []);
+                setTotalPages(data.totalPages ?? 0);
                 console.log(data);
             } catch {
                 toast.error("Failed to fetch quizzes");
@@ -64,8 +80,8 @@ export default function QuizzesPage() {
             }
         };
 
-        fetchQuizzes();
-    }, [router]);
+        fetchQuizzes(currentPage);
+    }, [router, currentPage]);
 
     const filteredQuizIds = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
@@ -194,6 +210,32 @@ export default function QuizzesPage() {
                     </div>
                 )}
             </main>
+
+            {totalPages > 1 && (
+                <div className="mt-8 flex items-center justify-center gap-3">
+                    <button
+                        type="button"
+                        onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
+                        disabled={currentPage == 0 || isLoading}
+                        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        Previous
+                    </button>
+
+                    <span className="text-sm font-medium text-slate-600">
+            Page {currentPage + 1} of {totalPages}
+        </span>
+
+                    <button
+                        type="button"
+                        onClick={() => setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))}
+                        disabled={currentPage == totalPages - 1 || isLoading}
+                        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        Next
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

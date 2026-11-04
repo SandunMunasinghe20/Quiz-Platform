@@ -7,6 +7,8 @@ import com.quiz.app.Exception.ResourceNotFoundException;
 import com.quiz.app.Repository.QuizMarksRepository;
 import com.quiz.app.Repository.QuizRepository;
 import com.quiz.app.Repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +26,8 @@ public class QuizServiceImpl implements QuizService {
     private final QuizRepository quizRepository;
     private final UserRepository userRepository;
     private final QuizMarksRepository quizMarksRepository;
+
+    private final Integer pageSize = 20;
 
     public QuizServiceImpl(
             QuizRepository quizRepository,
@@ -189,15 +193,10 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public List<Long> getAllQuizzes(Authentication authentication) {
+    public Page<Long> getAllQuizzes(Pageable pageable, Authentication authentication) {
+        Page<Long> pageableQuizIds = quizRepository.findByCreatorId(authentication.getName(), pageable);
 
-        List<Quiz> quizList = quizRepository.findByCreatorId(authentication.getName())
-                .orElseThrow(() -> new ResourceNotFoundException("No Quizzes Yet."));
-
-        return quizList.stream()
-                .filter(Objects::nonNull)
-                .map(Quiz::getId)
-                .toList();
+        return pageableQuizIds;
     }
 
     @Override

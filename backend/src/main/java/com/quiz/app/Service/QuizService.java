@@ -1,6 +1,8 @@
 package com.quiz.app.Service;
 
 import com.quiz.app.DTO.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
@@ -17,7 +19,7 @@ public interface QuizService {
 
     String deleteQuiz(Long id, Authentication authentication);
 
-    List<Long> getAllQuizzes(Authentication authentication);
+    Page<Long> getAllQuizzes(Pageable pageable, Authentication authentication);
 
     ReviewQuizDTO reviewQuizByStudent(Long id, Authentication authentication);
 
