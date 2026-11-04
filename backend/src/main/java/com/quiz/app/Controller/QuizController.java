@@ -2,6 +2,9 @@ package com.quiz.app.Controller;
 
 import com.quiz.app.DTO.*;
 import com.quiz.app.Service.QuizService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -32,9 +35,9 @@ public class QuizController {
     }
 
     @PreAuthorize("hasAuthority('teacher')")
-    @GetMapping("/all")
-    public ResponseEntity<List<Long>> getAllQuizzesByTeacher(Authentication authentication) {
-        return ResponseEntity.ok(quizService.getAllQuizzes(authentication));
+    @GetMapping("/all/{pageNumber}")
+    public ResponseEntity<Page<Long>> getAllQuizzesByTeacher(@PathVariable int pageNumber, Authentication authentication) {
+        return ResponseEntity.ok(quizService.getAllQuizzes(PageRequest.of(pageNumber, 6, Sort.by(Sort.Direction.ASC, "id")), authentication));
     }
 
     @PreAuthorize("hasAuthority('student')")
