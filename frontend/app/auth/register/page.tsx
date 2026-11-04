@@ -3,6 +3,7 @@
 import {FormEvent, useState} from "react";
 import {toast} from "sonner";
 import Link from "next/link";
+import EmailPasswordForm from "@/app/components/auth/email-password -form/email-password -form";
 
 type UserRole = "STUDENT" | "TEACHER";
 
@@ -104,51 +105,9 @@ export default function RegisterPage() {
 
                 <form className="mt-8 space-y-5" onSubmit={handleRegister}>
                     <div className="space-y-4">
-                        {/* Email Field */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="email"
-                                className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
-                            >
-                                Email address
-                            </label>
-                            <input
-                                id="email"
-                                name="email"
-                                type="email"
-                                autoComplete="email"
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck="false"
-                                placeholder="name@company.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                disabled={isLoading}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                            />
-                        </div>
 
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="password"
-                                className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
-                            >
-                                Password
-                            </label>
-                            <input
-                                id="password"
-                                name="password"
-                                type="password"
-                                autoComplete="new-password"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                disabled={isLoading}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-100 disabled:cursor-not-allowed"
-                            />
-                        </div>
+                        <EmailPasswordForm email={email} password={password} setEmail={setEmail}
+                                           setPassword={setPassword} isLoading={isLoading}/>
 
                         <div className="space-y-1.5">
                             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">

@@ -4,11 +4,13 @@
 import {useState} from "react";
 import {toast} from "sonner";
 import {useRouter} from "next/navigation";
+import EmailPasswordForm from "@/app/components/auth/email-password -form/email-password -form";
 
 export default function LoginPage() {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
     const router = useRouter();
 
     function isValidEmail(email: string): boolean {
@@ -36,6 +38,7 @@ export default function LoginPage() {
         }
 
         try {
+            setIsLoading(true);
             const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/auth/login`, {
                 method: "POST",
                 headers: {
@@ -74,6 +77,8 @@ export default function LoginPage() {
 
         } catch (err) {
             toast.error("Login failed. Please try again.")
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -109,46 +114,8 @@ export default function LoginPage() {
                 </div>
 
                 <form className="mt-8 space-y-5" onSubmit={(e) => e.preventDefault()}>
-                    <div className="space-y-4">
-
-                        {/* Email Field */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="email"
-                                className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
-                            >
-                                Email address
-                            </label>
-                            <input
-                                id="email"
-                                type="email"
-                                placeholder="name@company.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
-                            />
-                        </div>
-
-                        {/* Password Field */}
-                        <div className="space-y-1.5">
-                            <label
-                                htmlFor="password"
-                                className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
-                            >
-                                Password
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 transition-colors focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
-                            />
-                        </div>
-                    </div>
+                    <EmailPasswordForm email={email} password={password} setEmail={setEmail} setPassword={setPassword}
+                                       isLoading={isLoading}/>
 
                     <div className="flex items-center justify-between text-sm">
                         <label className="flex items-center gap-2 cursor-pointer select-none">
