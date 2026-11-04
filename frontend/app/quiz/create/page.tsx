@@ -4,8 +4,10 @@ import React, {useEffect, useMemo, useState} from "react";
 import {toast} from "sonner";
 import Navbar from "@/app/components/navbar";
 import {FileUploader} from "react-drag-drop-files";
+import {useRouter} from "next/navigation";
 
 interface AnswerOption {
+    id?: number;
     optionText: string;
     isCorrect: boolean;
 }
@@ -33,21 +35,30 @@ const THEMES = [
     {bg: "bg-emerald-600", border: "border-emerald-700", shape: "■", label: "Green"},
 ] as const;
 
-const createNewQuestion = (): Question => ({
-    questionText: "",
+
+const createNewQuestion = (data?: Partial<Question>): Question => ({
+    questionText: data?.questionText || "",
     imageData: null,
-    points: 1000,
-    options: [
-        {optionText: "", isCorrect: false},
-        {optionText: "", isCorrect: false},
-        {optionText: "", isCorrect: false},
-        {optionText: "", isCorrect: false},
-    ],
+    points: data?.points ?? 1000,
+    options: (data?.options && data.options.length === 4
+        ? data.options.map((opt) => ({
+            optionText: opt.optionText || "",
+            isCorrect: Boolean(opt.isCorrect),
+        }))
+        : [
+            {optionText: "", isCorrect: false},
+            {optionText: "", isCorrect: false},
+            {optionText: "", isCorrect: false},
+            {optionText: "", isCorrect: false},
+        ]) as Question["options"],
 });
 
 const fileTypes = ["jpg", "png", "gif"];
 
 export default function QuizMakerPage() {
+
+    const router = useRouter();
+
     const [quiz, setQuiz] = useState<Quiz>({
         title: "Untitled Quiz",
         description: "",
@@ -60,6 +71,7 @@ export default function QuizMakerPage() {
     const [activeIdx, setActiveIdx] = useState<number>(0);
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [token, setToken] = useState<string | null>(null);
+    const [topic, setTopic] = useState<string | null>(null);
 
     const currentQ = quiz.questions[activeIdx];
 
@@ -80,6 +92,56 @@ export default function QuizMakerPage() {
         const storedToken = localStorage.getItem("token");
         if (storedToken) setToken(storedToken);
     }, []);
+
+
+    const generateQuizWithAi = async () => {
+        if (!token) return;
+
+        if (!topic?.trim()) {
+            toast.error("Please enter a topic.");
+            return;
+        }
+
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/groq/ai/${topic}`, {
+            method: "GET",
+            headers: {
+                "Authorization": `Bearer ${token}`,
+            }
+        });
+
+        if (!response.ok) {
+            if (response.status === 401) {
+                toast.error("Login Session Expired. Please Login Again.");
+                router.push("/login");
+                return;
+            }
+            const error = await response.json();
+            toast.error(error.message);
+            return;
+        }
+
+        const data = await response.json();
+        const newQ = createNewQuestion(data);
+
+        setQuiz((prev) => {
+
+            const isFirstEmpty =
+                prev.questions.length === 1 &&
+                !prev.questions[0].questionText.trim() &&
+                prev.questions[0].options.every((o) => !o.optionText.trim());
+
+            const updatedQuestions = isFirstEmpty ? [newQ] : [...prev.questions, newQ];
+            setActiveIdx(updatedQuestions.length - 1);
+
+            return {
+                ...prev,
+                questions: updatedQuestions,
+            };
+        });
+
+        toast.success("AI question loaded!");
+
+    }
 
     const handleImageChange = (uploadedFile: File | null) => {
         setQuiz((prev) => {
@@ -263,6 +325,7 @@ export default function QuizMakerPage() {
                         />
                     </div>
 
+
                     <div className="flex items-center gap-4">
                         <button
                             onClick={handleSaveQuiz}
@@ -356,7 +419,32 @@ export default function QuizMakerPage() {
                                 className="w-full rounded-2xl border border-slate-200 bg-white p-5 text-center text-xl font-bold shadow-sm transition focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100"
                             />
                         </div>
-
+                        <div className="w-full max-w-xl">
+                            <div
+                                className="flex items-center gap-2 rounded-2xl border border-indigo-200 bg-white/90 p-2 shadow-sm backdrop-blur transition-all focus-within:border-indigo-600 focus-within:ring-4 focus-within:ring-indigo-100">
+                                <span className="pl-2 text-indigo-500 font-bold text-sm">✨ AI</span>
+                                <input
+                                    type="text"
+                                    value={topic || ""}
+                                    onChange={(e) => setTopic(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            generateQuizWithAi();
+                                        }
+                                    }}
+                                    placeholder="Generate question on topic (e.g. Photosynthesis, SQL Joins)..."
+                                    className="w-full bg-transparent px-2 py-1 text-sm font-medium text-slate-700 placeholder-slate-400 focus:outline-none"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={generateQuizWithAi}
+                                    className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95"
+                                >
+                                    Generate
+                                </button>
+                            </div>
+                        </div>
                         <div className="w-full max-w-xl flex flex-col items-center justify-center my-auto">
                             {previewUrl ? (
                                 <div
@@ -417,6 +505,7 @@ export default function QuizMakerPage() {
                                         </div>
                                     </FileUploader>
                                 </div>
+
                             )}
                         </div>
 

@@ -19,6 +19,7 @@ public class QuizController {
         this.quizService = quizService;
     }
 
+
     @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/teacher/{id}")
     public ResponseEntity<QuizDTO> getQuizByIdForTeacher(@PathVariable Long id, Authentication authentication) {
@@ -50,7 +51,7 @@ public class QuizController {
     }
 
     @PreAuthorize("hasAuthority('teacher')")
-    @PostMapping(value = "")
+    @PostMapping("")
     public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
         return ResponseEntity.ok(quizService.createQuiz(createQuizRequestDTO, authentication));
     }
@@ -66,7 +67,7 @@ public class QuizController {
     public ResponseEntity<String> deleteQuiz(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.deleteQuiz(id, authentication));
     }
-    
+
     @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/view-student-marks/{id}")
     public ResponseEntity<List<StudentScoreProjectionDTO>> getStudentMarks(@PathVariable Long id, Authentication authentication) {

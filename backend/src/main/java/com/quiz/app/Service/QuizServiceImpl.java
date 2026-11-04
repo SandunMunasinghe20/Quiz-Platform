@@ -25,7 +25,11 @@ public class QuizServiceImpl implements QuizService {
     private final UserRepository userRepository;
     private final QuizMarksRepository quizMarksRepository;
 
-    public QuizServiceImpl(QuizRepository quizRepository, UserRepository userRepository, QuizMarksRepository quizMarksRepository) {
+    public QuizServiceImpl(
+            QuizRepository quizRepository,
+            UserRepository userRepository,
+            QuizMarksRepository quizMarksRepository
+    ) {
         this.quizRepository = quizRepository;
         this.userRepository = userRepository;
         this.quizMarksRepository = quizMarksRepository;
@@ -315,7 +319,6 @@ public class QuizServiceImpl implements QuizService {
                 .batch(quiz.getBatch())
                 .build();
     }
-
 
     private QuizDTO mapToDTOForStudent(Quiz quiz) {
         List<Question> questionList = quiz.getQuestions();

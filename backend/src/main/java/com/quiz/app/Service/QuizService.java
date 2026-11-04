@@ -24,4 +24,6 @@ public interface QuizService {
     List<Long> reviewQuizList(Authentication authentication);
 
     List<StudentScoreProjectionDTO> getStudentMarks(Long id, Authentication authentication);
+
+
 }
