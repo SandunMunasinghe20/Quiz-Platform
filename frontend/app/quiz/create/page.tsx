@@ -314,7 +314,7 @@ export default function QuizMakerPage() {
                     <div className="flex items-center gap-3">
                         <span
                             className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
-                            Quiz! Maker
+                            Quiz Title
                         </span>
                         <input
                             type="text"
@@ -338,7 +338,8 @@ export default function QuizMakerPage() {
                 </header>
 
                 <div className="flex flex-1 overflow-hidden">
-                    <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
+                    <aside
+                        className="hidden lg:flex w-56 xl:w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
                         <div className="flex-1 space-y-3 overflow-y-auto pr-1">
                             {quiz.questions.map((q, idx) => (
                                 <div
@@ -411,12 +412,23 @@ export default function QuizMakerPage() {
                     <main
                         className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-6 md:p-10 gap-6">
                         <div className="w-full max-w-4xl">
-                            <input
-                                type="text"
+                            <textarea
+                                key={activeIdx}
+                                rows={1}
                                 value={currentQ.questionText}
-                                onChange={(e) => handleQuestionTextChange(e.target.value)}
+                                ref={(el) => {
+                                    if (el) {
+                                        el.style.height = "auto";
+                                        el.style.height = `${el.scrollHeight}px`;
+                                    }
+                                }}
+                                onChange={(e) => {
+                                    handleQuestionTextChange(e.target.value);
+                                    e.target.style.height = "auto";
+                                    e.target.style.height = `${e.target.scrollHeight}px`;
+                                }}
                                 placeholder="Start typing your question here..."
-                                className="w-full rounded-2xl border border-slate-200 bg-white p-5 text-center text-xl font-bold shadow-sm transition focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100"
+                                className="w-full resize-none overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-center text-xl font-bold leading-relaxed text-slate-800 shadow-sm transition-all focus:border-indigo-600 focus:outline-none focus:ring-4 focus:ring-indigo-100"
                             />
                         </div>
                         <div className="w-full max-w-xl">
@@ -508,33 +520,42 @@ export default function QuizMakerPage() {
 
                             )}
                         </div>
-
                         <div className="grid w-full max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
                             {currentQ.options.map((opt, optIdx) => {
                                 const theme = THEMES[optIdx];
                                 return (
                                     <div
                                         key={optIdx}
-                                        className={`relative flex items-center rounded-xl p-4 shadow-md transition ${theme.bg}`}
+                                        className={`relative flex min-h-[72px] items-center gap-3 rounded-xl p-4 shadow-md transition ${theme.bg}`}
                                     >
                                         <span
-                                            className="mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xl font-black text-white">
-                                            {theme.shape}
-                                        </span>
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xl font-black text-white">
+                    {theme.shape}
+                </span>
 
-                                        <input
-                                            type="text"
+                                        <textarea
+                                            rows={1}
                                             value={opt.optionText}
-                                            onChange={(e) => handleOptionChange(optIdx, e.target.value)}
+                                            ref={(el) => {
+                                                if (el) {
+                                                    el.style.height = "auto";
+                                                    el.style.height = `${el.scrollHeight}px`;
+                                                }
+                                            }}
+                                            onChange={(e) => {
+                                                handleOptionChange(optIdx, e.target.value);
+                                                e.target.style.height = "auto";
+                                                e.target.style.height = `${e.target.scrollHeight}px`;
+                                            }}
                                             placeholder={`Answer option ${optIdx + 1}`}
-                                            className="w-full bg-transparent text-lg font-semibold text-white placeholder-white/70 focus:outline-none"
+                                            className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 text-base font-semibold leading-snug text-white placeholder-white/70 focus:outline-none md:text-lg"
                                         />
 
                                         <button
                                             type="button"
                                             onClick={() => handleToggleCorrect(optIdx)}
                                             title={opt.isCorrect ? "Marked as correct" : "Mark as correct"}
-                                            className={`ml-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition ${
                                                 opt.isCorrect
                                                     ? "border-white bg-white text-emerald-600 shadow"
                                                     : "border-white/50 bg-transparent text-transparent hover:border-white"
@@ -546,9 +567,10 @@ export default function QuizMakerPage() {
                                 );
                             })}
                         </div>
-                    </main>
 
-                    <aside className="w-64 shrink-0 border-l border-slate-200 bg-white p-5 shadow-sm space-y-6">
+                    </main>
+                    <aside
+                        className="hidden lg:block w-64 shrink-0 border-l border-slate-200 bg-white p-5 shadow-sm space-y-6 overflow-y-auto">
                         <div>
                             <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-4">
                                 Quiz Settings

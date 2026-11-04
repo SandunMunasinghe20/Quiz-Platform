@@ -4,6 +4,7 @@ import React, {Suspense, useCallback, useEffect, useRef, useState} from "react";
 import {toast} from "sonner";
 import {useParams, useRouter} from "next/navigation";
 import Image from "next/image";
+import Navbar from "@/app/components/navbar";
 
 interface AnswerOption {
     id: number;
@@ -130,7 +131,7 @@ function QuizPlayContent() {
                 const res = await fetch(backendUrl, {
                     method: "GET",
                     headers: {
-                        Authorization: `Bearer ${token}`,
+                        "Authorization": `Bearer ${token}`,
                     },
                 });
 
@@ -289,10 +290,10 @@ function QuizPlayContent() {
                     <div className="mt-8 flex gap-3">
                         <button
                             type="button"
-                            onClick={handleRestart}
+                            onClick={() => router.push("/")}
                             className="flex-1 rounded-xl bg-indigo-600 py-3.5 text-sm font-bold text-white transition hover:bg-indigo-700 active:scale-95 shadow-lg shadow-indigo-600/30"
                         >
-                            Play Again
+                            Go To Homepage
                         </button>
                     </div>
                 </div>

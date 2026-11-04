@@ -366,7 +366,7 @@ public class QuizServiceImpl implements QuizService {
             throw new ForbiddenException("Compulsory data missing.");
 
         if (!email.substring(0, 3).equalsIgnoreCase(batch))
-            throw new ForbiddenException("Not Allowed to Access this quiz. Try using your eng email.");
+            throw new ForbiddenException("Only Eng Mails Allowed to Access this quiz.");
 
     }
 
