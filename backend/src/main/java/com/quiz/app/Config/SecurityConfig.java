@@ -53,7 +53,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/all", "/api/auth/**", "/error", "/api/createUser", "/api/verify/**", "/api/quiz/view-student-marks/**").permitAll()
+                        .requestMatchers("/api/all", "/api/auth/**", "/error", "/api/createUser", "/api/verify/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

@@ -1,6 +1,9 @@
 package com.quiz.app.Controller;
 
-import com.quiz.app.DTO.*;
+import com.quiz.app.DTO.CreateQuizRequestDTO;
+import com.quiz.app.DTO.QuizDTO;
+import com.quiz.app.DTO.ReviewQuizDTO;
+import com.quiz.app.DTO.SubmitQuizDTO;
 import com.quiz.app.Service.QuizService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -67,7 +70,6 @@ public class QuizController {
         return ResponseEntity.ok(quizService.deleteQuiz(id, authentication));
     }
 
-    // todo: teacher >> student marks
     @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/view-student-marks/{id}")
     public ResponseEntity<List<StudentScoreProjectionDTO>> getStudentMarks(@PathVariable Long id, Authentication authentication) {

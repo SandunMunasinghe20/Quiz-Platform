@@ -77,12 +77,12 @@ export default function ViewQuizAnalyticsPage() {
             setLoading(true);
             try {
                 const backendUrl =
-                    process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8081";
+                    process.env.NEXT_PUBLIC_BACKEND_URL;
                 const response = await fetch(
                     `${backendUrl}/api/quiz/view-student-marks/${quizId}`,
                     {
                         headers: {
-                            Authorization: `Bearer ${token}`,
+                            "Authorization": `Bearer ${token}`,
                             "Content-Type": "application/json",
                         },
                     }
