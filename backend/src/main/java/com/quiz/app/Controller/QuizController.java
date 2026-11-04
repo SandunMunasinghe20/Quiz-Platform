@@ -1,6 +1,9 @@
 package com.quiz.app.Controller;
 
-import com.quiz.app.DTO.*;
+import com.quiz.app.DTO.CreateQuizRequestDTO;
+import com.quiz.app.DTO.QuizDTO;
+import com.quiz.app.DTO.ReviewQuizDTO;
+import com.quiz.app.DTO.SubmitQuizDTO;
 import com.quiz.app.Service.QuizService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,7 +21,6 @@ public class QuizController {
     public QuizController(QuizService quizService) {
         this.quizService = quizService;
     }
-
 
     @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/teacher/{id}")
@@ -51,7 +53,7 @@ public class QuizController {
     }
 
     @PreAuthorize("hasAuthority('teacher')")
-    @PostMapping("")
+    @PostMapping(value = "")
     public ResponseEntity<String> createQuiz(@RequestBody CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
         return ResponseEntity.ok(quizService.createQuiz(createQuizRequestDTO, authentication));
     }
