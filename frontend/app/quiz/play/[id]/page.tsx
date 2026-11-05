@@ -5,6 +5,7 @@ import {toast} from "sonner";
 import {useParams, useRouter} from "next/navigation";
 import Image from "next/image";
 import Navbar from "@/app/components/navbar";
+import QuizOption from "@/app/components/quiz-option-card/quiz-option-card";
 
 interface AnswerOption {
     id: number;
@@ -25,37 +26,6 @@ interface Quiz {
     timeLimit: number;
     questions: Question[];
 }
-
-const THEMES = [
-    {
-        bg: "bg-red-500 hover:bg-red-600 active:bg-red-700",
-        border: "border-red-600",
-        shape: "▲",
-        label: "Red",
-        ring: "ring-red-400",
-    },
-    {
-        bg: "bg-blue-600 hover:bg-blue-700 active:bg-blue-800",
-        border: "border-blue-700",
-        shape: "◆",
-        label: "Blue",
-        ring: "ring-blue-400",
-    },
-    {
-        bg: "bg-amber-500 hover:bg-amber-600 active:bg-amber-700",
-        border: "border-amber-600",
-        shape: "●",
-        label: "Yellow",
-        ring: "ring-amber-400",
-    },
-    {
-        bg: "bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800",
-        border: "border-emerald-700",
-        shape: "■",
-        label: "Green",
-        ring: "ring-emerald-400",
-    },
-] as const;
 
 function QuizPlayContent() {
     const params = useParams();
@@ -313,140 +283,114 @@ function QuizPlayContent() {
     };
 
     return (
-        <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#46178f] font-sans text-slate-800">
+        <div className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-800">
             <Navbar/>
-            <header
-                className="flex h-16 shrink-0 items-center justify-between border-b border-slate-800 bg-slate-950 px-6 shadow-md">
-                <div className="flex items-center gap-3">
 
-
-                    <span className="max-w-xs truncate text-sm font-bold text-slate-200 md:max-w-md">
-                        {quiz.title}
-                    </span>
-                </div>
-            </header>
-
-            <main className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-4 md:p-8">
-                <div
-                    className="flex w-full max-w-5xl items-center justify-between text-xs font-bold px-2">
-                    <span className="text-slate-400">
-                        Question {currentIdx + 1} of {quiz.questions.length}
-                    </span>
-
-                    <span
-                        className={`rounded-lg px-2.5 py-1 font-mono text-sm font-black transition-colors ${
-                            isCriticalTime
-                                ? "bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse"
-                                : "bg-slate-800 text-indigo-400 border border-slate-700"
-                        }`}
-                    >
-                        ⏱ {formatTime(timeLeft)}
-                    </span>
-                </div>
-
-                <div className="w-full max-w-5xl">
-                    <div className="rounded-2xl border border-slate-700/60 bg-white p-6 text-center shadow-xl">
-                        <h2 className="text-xl font-black text-slate-900 md:text-2xl">
-                            {activeQuestion.questionText || "Untitled Question"}
-                        </h2>
-                    </div>
-                </div>
-
-                <div className="w-full max-w-5xl px-2 mt-7">
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <main className="mx-auto flex w-full max-w-full flex-1 flex-col justify-between p-4 sm:p-6 lg:p-8">
+                <div>
+                    <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
                         <div
-                            className={`h-full transition-all duration-1000 ease-linear ${
-                                isCriticalTime ? "bg-red-500" : "bg-green-400"
-                            }`}
-                            style={{width: `${timerPercentage}%`}}
-                        />
+                            className="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-6 py-3.5">
+
+                            <h2 className="max-w-sm truncate text-xl font-extrabold text-slate-800 sm:max-w-md sm:text-base">
+                                {quiz.title || "Untitled Quiz"}
+                            </h2>
+                            <div className="flex flex-col items-start text-left">
+
+                                <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                                Question {currentIdx + 1} of {quiz.questions.length}
+                              </span>
+
+                            </div>
+
+                            <div className="flex flex-col items-end gap-1.5">
+                                <div
+                                    className={`flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-bold transition-all shadow-2xs ${
+                                        isCriticalTime
+                                            ? "animate-pulse border border-rose-300 bg-rose-50 text-rose-600 ring-2 ring-rose-200"
+                                            : "border border-slate-200 bg-white text-slate-700"
+                                    }`}
+                                >
+                                    <span>⏱</span>
+                                    <span>{formatTime(timeLeft)}</span>
+                                </div>
+
+                                <div className="h-1 w-20 overflow-hidden rounded-full bg-slate-200">
+                                    <div
+                                        className={`h-full transition-all duration-1000 ease-linear ${
+                                            isCriticalTime ? "bg-rose-500" : "bg-blue-600"
+                                        }`}
+                                        style={{
+                                            width: `${Math.min(100, Math.max(0, timerPercentage))}%`,
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-6 text-center sm:p-10">
+                            <h3 className="text-xl font-bold text-slate-900 sm:text-2xl">
+                                {activeQuestion.questionText || "Untitled Question"}
+                            </h3>
+                        </div>
+                    </div>
+
+                    {activeQuestion.imageData && (
+                        <div className="relative mx-auto my-6 flex justify-center">
+                            <Image
+                                src={formatImageData(activeQuestion.imageData)}
+                                alt={activeQuestion.questionText || "Question visual reference"}
+                                width={500}
+                                height={320}
+                                className="rounded-xl border border-slate-200 object-contain shadow-xs"
+                                priority={false}
+                                unoptimized
+                            />
+                        </div>
+                    )}
+
+                    <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {activeQuestion.options.map((opt, optIdx) => {
+                            const optionLabel = String.fromCharCode(65 + optIdx);
+                            const isSelected = selectedAnswers[activeQuestion.id] === opt.id;
+
+                            return (
+                                <QuizOption
+                                    key={opt.id}
+                                    label={optionLabel}
+                                    text={opt.optionText || `Option ${optionLabel}`}
+                                    isSelected={isSelected}
+                                    showResult={false}
+                                    disabled={timeLeft === 0}
+                                    onClick={() => handleSelectOption(opt.id)}
+                                />
+                            );
+                        })}
                     </div>
                 </div>
 
-                <div className="relative mx-auto my-10">
-                    {activeQuestion.imageData && (
-                        <Image
-                            src={formatImageData(activeQuestion.imageData)}
-                            alt={activeQuestion.questionText || "Question visual reference"}
-                            width={600}
-                            height={400}
-                            className="rounded-lg object-contain"
-                            priority={false}
-                            unoptimized
-                        />
-                    )}
-                </div>
+                <div className="mt-8 flex items-center justify-between border-t border-slate-200/80 pt-4">
+                    <button
+                        type="button"
+                        disabled={currentIdx === 0}
+                        onClick={handlePreviousQuestion}
+                        className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                        ← Previous
+                    </button>
 
-                <div className="grid w-full max-w-5xl grid-cols-1 gap-3 pt-4 pb-2 md:grid-cols-2 md:gap-4">
-                    {activeQuestion.options.map((opt, optIdx) => {
-                        const theme = THEMES[optIdx % THEMES.length];
-                        const isSelected = selectedAnswers[activeQuestion.id] === opt.id;
-
-                        const dynamicClasses = theme.bg;
-                        let opacityClass = "opacity-100";
-                        let ringClass = "";
-
-                        if (hasAnsweredCurrent) {
-                            if (isSelected) {
-                                ringClass = "ring-4 ring-white shadow-2xl scale-[1.02] z-10";
-                            } else {
-                                opacityClass = "opacity-35";
-                            }
-                        }
-
-                        return (
-                            <button
-                                key={opt.id}
-                                type="button"
-                                disabled={timeLeft === 0}
-                                onClick={() => handleSelectOption(opt.id)}
-                                className={`group relative flex min-h-[5.5rem] items-center rounded-2xl p-4 text-left shadow-lg transition-all duration-200 ${dynamicClasses} ${opacityClass} ${ringClass} disabled:cursor-not-allowed`}
-                            >
-                                <span
-                                    className="mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-black/20 text-2xl font-black text-white shadow-inner">
-                                    {theme.shape}
-                                </span>
-
-                                <span className="flex-1 text-base font-bold text-white md:text-lg">
-                                    {opt.optionText || `Option ${optIdx + 1}`}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <div className="flex h-12 w-full max-w-5xl justify-between px-2">
-
-                    {(currentIdx >= 0 &&
-                        <button
-                            type="button"
-                            disabled={currentIdx === 0}
-                            onClick={handlePreviousQuestion}
-                            className="rounded-xl bg-white px-6 py-2.5 text-sm font-black text-slate-900 shadow-md transition hover:bg-slate-200 active:scale-95 disabled:opacity-50"
-                        >
-
-                            Previous Question
-
-                        </button>
-                    )}
-
-
-                    {(
-                        <button
-                            type="button"
-                            disabled={isSubmitting}
-                            onClick={handleNextQuestion}
-                            className="rounded-xl bg-white px-6 py-2.5 text-sm font-black text-slate-900 shadow-md transition hover:bg-slate-200 active:scale-95 disabled:opacity-50"
-                        >
-                            {isSubmitting
-                                ? "Submitting..."
-                                : currentIdx + 1 < quiz.questions.length
-                                    ? "Next Question →"
-                                    : "Submit Quiz 🏆"}
-                        </button>
-                    )}
-
-
+                    <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={handleNextQuestion}
+                        className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-xs shadow-blue-500/20 transition hover:bg-blue-700 active:scale-95 disabled:opacity-50"
+                    >
+                        {isSubmitting
+                            ? "Submitting..."
+                            : currentIdx + 1 < quiz.questions.length
+                                ? "Next Question →"
+                                : "Submit Quiz"}
+                    </button>
                 </div>
             </main>
         </div>
