@@ -27,7 +27,8 @@ interface Quiz {
     quizTitle?: string;
     title?: string;
     description?: string;
-    isPublic?: boolean;
+    isPublic: boolean;
+    allowAnswerReview: boolean;
     score?: number;
     totalQuestions?: number;
     submittedAt?: string;
@@ -98,7 +99,7 @@ function QuizViewerContent() {
 
                 if (!res.ok) {
                     const data = await res.json();
-                    toast.error(data.message || "Failed to load quiz");
+                    toast.error(data.message);
                     return;
                 }
 
@@ -134,10 +135,10 @@ function QuizViewerContent() {
                     <span className="text-4xl">⚠️</span>
                     <h2 className="mt-3 text-xl font-bold text-slate-800">Quiz not found</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        This quiz doesn&apos;t contain any questions or does not exist.
+                        This quiz doesn&apos;t allow reviews or does not exist.
                     </p>
                     <Link
-                        href="/quiz/my-quizzes"
+                        href="/quiz/view/my-quizzes"
                         className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white shadow hover:bg-indigo-700"
                     >
                         Back to My Quizzes
@@ -250,7 +251,7 @@ function QuizViewerContent() {
 
                 <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                     {(activeQuestion.options ?? []).map((opt, optIdx) => {
-                        const optionLabel = String.fromCharCode(65 + optIdx); // 0 -> "A", 1 -> "B", 2 -> "C", 3 -> "D"
+                        const optionLabel = String.fromCharCode(65 + optIdx);
                         const isCorrect = Boolean(opt.isCorrect);
                         const isStudentChoice = userSelectedOptionId === opt.id;
 
@@ -261,7 +262,7 @@ function QuizViewerContent() {
                                 text={opt.optionText}
                                 isSelected={isStudentChoice}
                                 isCorrect={isCorrect}
-                                showResult={role !== "teacher"}
+                                showResult={true}
                                 disabled={true}
                             />
                         );

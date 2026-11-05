@@ -19,7 +19,8 @@ public class QuizDTO {
     private String title;
     private Long timeLimit;
     private String batch;
-    
+    private Boolean allowAnswerReview;
+
     private List<QuestionDTO> questions = new ArrayList<>();
 
 }

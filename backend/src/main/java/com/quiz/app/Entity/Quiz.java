@@ -26,6 +26,7 @@ public class Quiz {
 
     private String description;
     private Boolean isPublic;
+    private Boolean allowAnswerReview;
     private LocalDateTime createdAt;
     private Long timeLimit;
     private String batch;

@@ -19,11 +19,11 @@ public interface QuizService {
 
     String deleteQuiz(Long id, Authentication authentication);
 
-    Page<Long> getAllQuizzes(Pageable pageable, Authentication authentication);
+    Page<Long> getAllQuizzesByTeacher(Pageable pageable, Authentication authentication);
 
     ReviewQuizDTO reviewQuizByStudent(Long id, Authentication authentication);
 
-    Page<Long> reviewQuizList(Pageable pageable, Authentication authentication);
+    Page<Long> reviewQuizListByStudent(Pageable pageable, Authentication authentication);
 
     List<StudentScoreProjectionDTO> getStudentMarks(Long id, Authentication authentication);
 
