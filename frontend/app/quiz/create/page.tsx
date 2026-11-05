@@ -25,6 +25,7 @@ interface Quiz {
     isPublic: boolean;
     timeLimit: number;
     batch: string;
+    allowAnswerReview: boolean;
     questions: Question[];
 }
 
@@ -65,6 +66,7 @@ export default function QuizMakerPage() {
         isPublic: true,
         batch: "E21",
         timeLimit: 60,
+        allowAnswerReview: true,
         questions: [createNewQuestion()],
     });
 
@@ -266,6 +268,7 @@ export default function QuizMakerPage() {
                 title: quiz.title,
                 description: quiz.description,
                 isPublic: quiz.isPublic,
+                allowAnswerReview: quiz.allowAnswerReview,
                 timeLimit: quiz.timeLimit,
                 questions: questionsPayload,
                 batch: quiz.batch,
@@ -611,6 +614,19 @@ export default function QuizMakerPage() {
                                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                             </div>
+                            <div className="flex items-center justify-between pt-4">
+                                <label className="text-s font-bold text-slate-600">Allow Answer Review</label>
+                                <input
+                                    type="checkbox"
+                                    checked={quiz.allowAnswerReview}
+                                    onChange={(e) => setQuiz((prev) => ({
+                                        ...prev,
+                                        allowAnswerReview: e.target.checked
+                                    }))}
+                                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                />
+                            </div>
+
                         </div>
 
                         <div className="text-sm font-bold flex items-center justify-between">
@@ -620,10 +636,13 @@ export default function QuizMakerPage() {
                                     value={quiz.batch}
                                     onChange={(e) => setQuiz({...quiz, batch: e.target.value})}
                                 >
+                                    <option value="E20">E 20</option>
                                     <option value="E21">E 21</option>
                                     <option value="E22">E 22</option>
                                     <option value="E23">E 23</option>
                                     <option value="E24">E 24</option>
+                                    <option value="E25">E 25</option>
+
                                 </select>
                             </div>
                         </div>

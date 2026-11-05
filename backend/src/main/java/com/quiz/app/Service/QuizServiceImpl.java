@@ -47,6 +47,7 @@ public class QuizServiceImpl implements QuizService {
                 .title(createQuizRequestDTO.getTitle())
                 .description(createQuizRequestDTO.getDescription())
                 .isPublic(createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true)
+                .allowAnswerReview(createQuizRequestDTO.getAllowAnswerReview())
                 .createdAt(LocalDateTime.now())
                 .timeLimit(createQuizRequestDTO.getTimeLimit())
                 .batch(createQuizRequestDTO.getBatch() != null ? createQuizRequestDTO.getBatch().toLowerCase() : null)
@@ -193,7 +194,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public Page<Long> getAllQuizzes(Pageable pageable, Authentication authentication) {
+    public Page<Long> getAllQuizzesByTeacher(Pageable pageable, Authentication authentication) {
         Page<Long> pageableQuizIds = quizRepository.findByCreatorId(authentication.getName(), pageable);
 
         return pageableQuizIds;
@@ -208,7 +209,10 @@ public class QuizServiceImpl implements QuizService {
                 new ResourceNotFoundException("Quiz Not Found."));
 
         if (!quiz.getIsPublic())
-            throw new ForbiddenException("You Are Not Alalowed To View This Quiz.");
+            throw new ForbiddenException("Quiz Is Not Public.");
+
+        if (!quiz.getAllowAnswerReview())
+            throw new ForbiddenException("Quiz Review Not Available Yet. Try Again Later.");
 
         checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
@@ -256,7 +260,7 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public Page<Long> reviewQuizList(Pageable pageable, Authentication authentication) {
+    public Page<Long> reviewQuizListByStudent(Pageable pageable, Authentication authentication) {
         Long userId = Long.valueOf(authentication.getName());
         Page<Long> quizIdList = quizMarksRepository.findDistinctQuizIdsOrderByLatestQuiz(userId, pageable);
 
@@ -308,6 +312,7 @@ public class QuizServiceImpl implements QuizService {
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
                 .timeLimit(quiz.getTimeLimit())
+                .allowAnswerReview(quiz.getAllowAnswerReview())
                 .batch(quiz.getBatch())
                 .build();
     }
@@ -358,7 +363,7 @@ public class QuizServiceImpl implements QuizService {
             throw new ForbiddenException("Compulsory data missing.");
 
         if (!email.substring(0, 3).equalsIgnoreCase(batch))
-            throw new ForbiddenException("Only Eng Mails Allowed to Access this quiz.");
+            throw new ForbiddenException("You are not Allowed to Access this quiz.");
 
     }
 
