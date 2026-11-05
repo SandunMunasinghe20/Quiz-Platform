@@ -6,6 +6,7 @@ import {useParams, useRouter} from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/app/components/navbar";
 import Image from "next/image";
+import QuizOption from "@/app/components/quiz-option-card/quiz-option-card";
 
 interface AnswerOption {
     id: number;
@@ -35,12 +36,6 @@ interface Quiz {
     questions: Question[];
 }
 
-const THEMES = [
-    {bg: "bg-red-500", border: "border-red-600", shape: "▲"},
-    {bg: "bg-blue-600", border: "border-blue-700", shape: "◆"},
-    {bg: "bg-amber-500", border: "border-amber-600", shape: "●"},
-    {bg: "bg-emerald-600", border: "border-emerald-700", shape: "■"},
-] as const;
 
 function QuizViewerContent() {
     const params = useParams();
@@ -253,82 +248,22 @@ function QuizViewerContent() {
                     )}
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                     {(activeQuestion.options ?? []).map((opt, optIdx) => {
-                        const theme = THEMES[optIdx % THEMES.length];
+                        const optionLabel = String.fromCharCode(65 + optIdx); // 0 -> "A", 1 -> "B", 2 -> "C", 3 -> "D"
                         const isCorrect = Boolean(opt.isCorrect);
                         const isStudentChoice = userSelectedOptionId === opt.id;
 
-                        let containerStyles = "";
-                        let borderRing = "";
-
-                        if (role !== "teacher") {
-                            if (isCorrect && isStudentChoice) {
-                                containerStyles = "bg-emerald-600 text-white shadow-md";
-                                borderRing = "ring-4 ring-emerald-400 ring-offset-2 ring-offset-slate-100";
-                            } else if (isCorrect) {
-                                containerStyles = "bg-emerald-600 text-white shadow-md";
-                                borderRing = "ring-4 ring-emerald-400/80 ring-offset-2 ring-offset-slate-100";
-                            } else if (isStudentChoice && !isCorrect) {
-                                containerStyles = "bg-red-600 text-white shadow-md";
-                                borderRing = "ring-4 ring-red-400 ring-offset-2 ring-offset-slate-100";
-                            } else {
-                                containerStyles = "bg-slate-200 text-slate-500 opacity-60";
-                                borderRing = "border border-slate-300";
-                            }
-                        } else {
-                            containerStyles = `${theme.bg} text-white`;
-                            if (isCorrect) {
-                                borderRing = "ring-4 ring-white/80 ring-offset-2 ring-offset-slate-800";
-                            }
-                        }
-
                         return (
-                            <div
+                            <QuizOption
                                 key={opt.id ?? optIdx}
-                                className={`relative flex min-h-[72px] items-center justify-between rounded-xl p-4 transition-all ${containerStyles} ${borderRing}`}
-                            >
-                                <div className="flex items-center gap-3 pr-2">
-                                    <span
-                                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/15 text-xl font-black">
-                                        {theme.shape}
-                                    </span>
-                                    <span className="text-base font-bold sm:text-lg">
-                                        {opt.optionText}
-                                    </span>
-                                </div>
-
-                                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                                    {isCorrect && (
-                                        <span
-                                            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-950/80 px-3 py-1 text-xs font-black text-emerald-300 ring-1 ring-emerald-400/50">
-                                            <span className="text-sm font-black text-emerald-400">✓</span> Correct Answer
-                                        </span>
-                                    )}
-
-                                    {isStudentChoice && (
-                                        <span
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black shadow-sm ${
-                                                isCorrect
-                                                    ? "bg-white text-emerald-800 font-extrabold"
-                                                    : "bg-red-950/90 text-red-200 ring-1 ring-red-300"
-                                            }`}
-                                        >
-                                            {isCorrect ? (
-                                                <>
-                                                    <span className="text-sm font-black text-emerald-600">✓</span> Your
-                                                    Answer
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <span className="text-sm font-black text-red-400">✕</span> Your
-                                                    Answer
-                                                </>
-                                            )}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
+                                label={optionLabel}
+                                text={opt.optionText}
+                                isSelected={isStudentChoice}
+                                isCorrect={isCorrect}
+                                showResult={role !== "teacher"}
+                                disabled={true}
+                            />
                         );
                     })}
                 </div>
