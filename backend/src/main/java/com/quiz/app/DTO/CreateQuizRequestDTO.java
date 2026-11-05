@@ -13,7 +13,6 @@ public class CreateQuizRequestDTO {
     private Long id;
     private Long creatorId;
     private String title;
-    private String description;
     private Boolean isPublic;
     private Boolean allowAnswerReview;
     private Long timeLimit;

@@ -24,7 +24,6 @@ public class Quiz {
 
     private String title;
 
-    private String description;
     private Boolean isPublic;
     private Boolean allowAnswerReview;
     private LocalDateTime createdAt;

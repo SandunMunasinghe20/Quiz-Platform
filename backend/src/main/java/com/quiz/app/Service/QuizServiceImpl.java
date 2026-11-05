@@ -45,7 +45,6 @@ public class QuizServiceImpl implements QuizService {
         Quiz quiz = Quiz.builder()
                 .creatorId(Long.valueOf(authentication.getName()))
                 .title(createQuizRequestDTO.getTitle())
-                .description(createQuizRequestDTO.getDescription())
                 .isPublic(createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true)
                 .allowAnswerReview(createQuizRequestDTO.getAllowAnswerReview())
                 .createdAt(LocalDateTime.now())
@@ -60,7 +59,6 @@ public class QuizServiceImpl implements QuizService {
 
                 Question question = Question.builder()
                         .questionText(qDto.getQuestionText())
-                        .imageData(qDto.getImageData())
                         .orderIndex(i)
                         .imageData(qDto.getImageData())
                         .options(new ArrayList<>())
@@ -280,6 +278,60 @@ public class QuizServiceImpl implements QuizService {
 
         return quizMarksRepository.findByQuizIdAndHighestScore(id);
 
+    }
+
+    @Override
+    public String updateQuiz(CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
+
+        if (createQuizRequestDTO == null || createQuizRequestDTO.getId() == null)
+            throw new IllegalArgumentException("Quiz Data Missing.");
+
+        Quiz quiz = quizRepository.findById(createQuizRequestDTO.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Quiz Not Found."));
+
+        if (!quiz.getCreatorId().toString().equals(authentication.getName()))
+            throw new ForbiddenException("Only Owner Can Edit The Quiz.");
+
+        if (quiz.getQuestions() != null)
+            quiz.getQuestions().clear();
+
+        quiz.setTitle(createQuizRequestDTO.getTitle());
+        quiz.setIsPublic(createQuizRequestDTO.getIsPublic());
+        quiz.setAllowAnswerReview(createQuizRequestDTO.getAllowAnswerReview());
+        quiz.setCreatedAt(LocalDateTime.now());
+        quiz.setTimeLimit(createQuizRequestDTO.getTimeLimit());
+        quiz.setBatch(createQuizRequestDTO.getBatch());
+
+        if (createQuizRequestDTO.getQuestions() != null) {
+            for (int i = 0; i < createQuizRequestDTO.getQuestions().size(); i++) {
+                CreateQuestionRequestDTO qDto = createQuizRequestDTO.getQuestions().get(i);
+
+                Question question = Question.builder()
+                        .questionText(qDto.getQuestionText())
+                        .imageData(qDto.getImageData())
+                        .orderIndex(i)
+                        .options(new ArrayList<>())
+                        .build();
+
+                if (qDto.getOptions() != null) {
+                    String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
+                    for (int j = 0; j < qDto.getOptions().size(); j++) {
+                        CreateOptionRequestDTO oDto = qDto.getOptions().get(j);
+                        QuestionOption option = QuestionOption.builder()
+                                .optionText(oDto.getOptionText())
+                                .isCorrect(Boolean.TRUE.equals(oDto.getIsCorrect()))
+                                .colorCode(colors[j % colors.length])
+                                .build();
+                        question.addOption(option);
+                    }
+                }
+                quiz.addQuestion(question);
+            }
+        }
+
+        quizRepository.save(quiz);
+
+        return "Quiz Updated Successfully.";
     }
 
     private QuizDTO mapToDTOForTeacher(Quiz quiz) {

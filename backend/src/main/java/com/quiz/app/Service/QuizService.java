@@ -27,5 +27,5 @@ public interface QuizService {
 
     List<StudentScoreProjectionDTO> getStudentMarks(Long id, Authentication authentication);
 
-
+    String updateQuiz(CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication);
 }
