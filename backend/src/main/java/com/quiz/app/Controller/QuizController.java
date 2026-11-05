@@ -71,6 +71,12 @@ public class QuizController {
     }
 
     @PreAuthorize("hasAuthority('teacher')")
+    @PutMapping("")
+    public ResponseEntity<String> updateQuiz(@RequestBody CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
+        return ResponseEntity.ok(quizService.updateQuiz(createQuizRequestDTO, authentication));
+    }
+
+    @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/view-student-marks/{id}")
     public ResponseEntity<List<StudentScoreProjectionDTO>> getStudentMarks(@PathVariable Long id, Authentication authentication) {
         return ResponseEntity.ok(quizService.getStudentMarks(id, authentication));
