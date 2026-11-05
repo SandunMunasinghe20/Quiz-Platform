@@ -23,7 +23,7 @@ public interface QuizService {
 
     ReviewQuizDTO reviewQuizByStudent(Long id, Authentication authentication);
 
-    List<Long> reviewQuizList(Authentication authentication);
+    Page<Long> reviewQuizList(Pageable pageable, Authentication authentication);
 
     List<StudentScoreProjectionDTO> getStudentMarks(Long id, Authentication authentication);
 

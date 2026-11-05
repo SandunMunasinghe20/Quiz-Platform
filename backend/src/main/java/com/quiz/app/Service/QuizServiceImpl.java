@@ -256,18 +256,11 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public List<Long> reviewQuizList(Authentication authentication) {
+    public Page<Long> reviewQuizList(Pageable pageable, Authentication authentication) {
         Long userId = Long.valueOf(authentication.getName());
-        List<QuizMarks> quizMarksList = quizMarksRepository.findByUserId(userId);
+        Page<Long> quizIdList = quizMarksRepository.findDistinctQuizIdsOrderByLatestQuiz(userId, pageable);
 
-        return quizMarksList.stream()
-                .filter(Objects::nonNull)
-                .map(QuizMarks::getQuiz)
-                .filter(Objects::nonNull)
-                .map(Quiz::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
+        return quizIdList;
     }
 
     @Override
