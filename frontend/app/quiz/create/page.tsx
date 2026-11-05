@@ -448,7 +448,7 @@ export default function QuizMakerPage() {
                                             generateQuizWithAi();
                                         }
                                     }}
-                                    placeholder="Generate question on topic (e.g. Photosynthesis, SQL Joins)..."
+                                    placeholder="Type Question Topic Here..."
                                     className="w-full bg-transparent px-2 py-1 text-sm font-medium text-slate-700 placeholder-slate-400 focus:outline-none"
                                 />
                                 <button
@@ -527,15 +527,27 @@ export default function QuizMakerPage() {
                             {currentQ.options.map((opt, optIdx) => {
                                 const theme = THEMES[optIdx];
                                 return (
+
                                     <div
                                         key={optIdx}
-                                        className={`relative flex min-h-[72px] items-center gap-3 rounded-xl p-4 shadow-md transition ${theme.bg}`}
+                                        className={`group relative flex min-h-[64px] items-center gap-3.5 rounded-xl border p-3.5 transition-all duration-150 ${
+                                            opt.isCorrect
+                                                ? "border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500 shadow-sm"
+                                                : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50 shadow-sm"
+                                        }`}
                                     >
+                                        {/* Option Label Badge (A, B, C, D) */}
                                         <span
-                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-black/20 text-xl font-black text-white">
-                    {theme.shape}
-                </span>
+                                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                                                opt.isCorrect
+                                                    ? "bg-emerald-600 text-white"
+                                                    : "bg-slate-100 text-slate-600 group-hover:bg-slate-200"
+                                            }`}
+                                        >
+        {String.fromCharCode(65 + optIdx)}
+    </span>
 
+                                        {/* Auto-expanding Input Area */}
                                         <textarea
                                             rows={1}
                                             value={opt.optionText}
@@ -550,21 +562,29 @@ export default function QuizMakerPage() {
                                                 e.target.style.height = "auto";
                                                 e.target.style.height = `${e.target.scrollHeight}px`;
                                             }}
-                                            placeholder={`Answer option ${optIdx + 1}`}
-                                            className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 text-base font-semibold leading-snug text-white placeholder-white/70 focus:outline-none md:text-lg"
+                                            placeholder={`Option ${String.fromCharCode(65 + optIdx)}...`}
+                                            className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 text-sm font-semibold tracking-tight text-slate-800 placeholder-slate-400 focus:outline-none"
                                         />
 
+                                        {/* Mark Correct Toggle */}
                                         <button
                                             type="button"
                                             onClick={() => handleToggleCorrect(optIdx)}
-                                            title={opt.isCorrect ? "Marked as correct" : "Mark as correct"}
-                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition ${
+                                            title={opt.isCorrect ? "Correct answer (click to deselect)" : "Click to mark as correct"}
+                                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-150 ${
                                                 opt.isCorrect
-                                                    ? "border-white bg-white text-emerald-600 shadow"
-                                                    : "border-white/50 bg-transparent text-transparent hover:border-white"
+                                                    ? "border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                                                    : "border-slate-300 bg-white text-transparent hover:border-slate-400 hover:text-slate-300"
                                             }`}
                                         >
-                                            ✓
+                                            <svg
+                                                className="h-4 w-4 stroke-[3]"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
                                         </button>
                                     </div>
                                 );
