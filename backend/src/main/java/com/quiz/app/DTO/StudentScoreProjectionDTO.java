@@ -4,5 +4,8 @@ public interface StudentScoreProjectionDTO {
 
     Long getUserId();
 
+    String getEmail();
+    
     Integer getMaxScore();
+
 }

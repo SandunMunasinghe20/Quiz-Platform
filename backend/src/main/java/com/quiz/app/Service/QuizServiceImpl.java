@@ -272,9 +272,8 @@ public class QuizServiceImpl implements QuizService {
                 .orElseThrow(() -> new ResourceNotFoundException("Quiz Not Found with id: " + id));
 
         String currentUserId = authentication.getName();
-        if (!String.valueOf(quiz.getCreatorId()).equals(currentUserId)) {
+        if (!String.valueOf(quiz.getCreatorId()).equals(currentUserId))
             throw new ForbiddenException("Only the quiz owner can view student marks.");
-        }
 
         return quizMarksRepository.findByQuizIdAndHighestScore(id);
 
