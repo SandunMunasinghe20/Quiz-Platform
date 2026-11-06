@@ -8,6 +8,7 @@ import Navbar from "@/app/components/navbar";
 import StatCard from "@/app/components/stat-card/stat-card";
 
 export interface QuizMark {
+    email: string;
     maxScore: number;
     userId: number;
 }
@@ -15,7 +16,7 @@ export interface QuizMark {
 interface ScoreFrequencyPoint {
     score: number;
     frequency: number;
-    userIds: number[];
+    emails: string[];
 }
 
 function CustomTooltip({active, payload}: any) {
@@ -23,7 +24,7 @@ function CustomTooltip({active, payload}: any) {
         const data: ScoreFrequencyPoint = payload[0].payload;
         return (
             <div
-                className="bg-white/95 backdrop-blur-md border border-blue-100 p-3.5 rounded-2xl shadow-xl shadow-blue-500/10 text-xs min-w-[190px]">
+                className="bg-white/95 backdrop-blur-md border border-blue-100 p-3.5 rounded-2xl shadow-xl shadow-blue-500/10 text-xs min-w-[220px]">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <span className="text-slate-500 font-medium">Score</span>
                     <span className="text-sm font-bold text-slate-900">{data.score}%</span>
@@ -32,19 +33,19 @@ function CustomTooltip({active, payload}: any) {
                     <span className="text-slate-500 font-medium">Students</span>
                     <span className="text-sm font-bold text-blue-600">{data.frequency}</span>
                 </div>
-                {data.userIds.length > 0 && (
+                {data.emails.length > 0 && (
                     <div className="pt-2 border-t border-slate-100">
-            <span className="text-[11px] text-slate-400 block mb-1.5 font-medium">
-              Student User IDs:
-            </span>
+                        <span className="text-[11px] text-slate-400 block mb-1.5 font-medium">
+                            Student Emails:
+                        </span>
                         <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
-                            {data.userIds.map((id) => (
+                            {data.emails.map((email, idx) => (
                                 <span
-                                    key={id}
-                                    className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-lg font-mono text-[11px] border border-blue-100"
+                                    key={idx}
+                                    className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-lg text-[11px] border border-blue-100"
                                 >
-                  #{id}
-                </span>
+                                    {email}
+                                </span>
                             ))}
                         </div>
                     </div>
@@ -101,6 +102,7 @@ export default function ViewQuizAnalyticsPage() {
 
                 const data: QuizMark[] = await response.json();
                 setMarks(data);
+                console.log(data);
             } catch (err) {
                 console.error(err);
                 toast.error("Network error fetching quiz data.");
@@ -120,10 +122,13 @@ export default function ViewQuizAnalyticsPage() {
             };
         }
 
-        const scoreMap = new Map<number, number[]>();
-        marks.forEach(({maxScore, userId}) => {
+        // Map score -> array of emails
+        const scoreMap = new Map<number, string[]>();
+        marks.forEach(({maxScore, email}) => {
             if (!scoreMap.has(maxScore)) scoreMap.set(maxScore, []);
-            scoreMap.get(maxScore)!.push(userId);
+            if (email) {
+                scoreMap.get(maxScore)!.push(email);
+            }
         });
 
         const allTicks = new Set<number>([0, 20, 40, 60, 80, 100]);
@@ -133,7 +138,7 @@ export default function ViewQuizAnalyticsPage() {
         const data: ScoreFrequencyPoint[] = sortedScores.map((score) => ({
             score,
             frequency: scoreMap.get(score)?.length || 0,
-            userIds: scoreMap.get(score) || [],
+            emails: scoreMap.get(score) || [],
         }));
 
         const totalStudents = marks.length;
@@ -303,7 +308,7 @@ export default function ViewQuizAnalyticsPage() {
                                 <tr>
                                     <th className="py-3.5 px-6">Score</th>
                                     <th className="py-3.5 px-6">Students</th>
-                                    <th className="py-3.5 px-6">User IDs</th>
+                                    <th className="py-3.5 px-6">Student Emails</th>
                                 </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100">
@@ -322,13 +327,13 @@ export default function ViewQuizAnalyticsPage() {
                                             </td>
                                             <td className="py-3.5 px-6">
                                                 <div className="flex flex-wrap gap-1.5">
-                                                    {item.userIds.map((id) => (
+                                                    {item.emails.map((email, idx) => (
                                                         <span
-                                                            key={id}
-                                                            className="bg-blue-50/70 border border-blue-100 text-blue-700 font-mono text-xs px-2.5 py-1 rounded-lg"
+                                                            key={idx}
+                                                            className="bg-blue-50/70 border border-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-lg"
                                                         >
-                              #{id}
-                            </span>
+                                    {email}
+                                </span>
                                                     ))}
                                                 </div>
                                             </td>

@@ -34,11 +34,12 @@ public interface QuizMarksRepository extends JpaRepository<QuizMarks, Long> {
 
     List<QuizMarks> findDistinctFirstByQuizId(Long quizId);
 
-    @Query(value = """
-            SELECT user_id AS userId, MAX(score) AS maxScore 
-            FROM quiz_marks 
-            WHERE quiz_id = :id 
-            GROUP BY user_id
-            """, nativeQuery = true)
-    List<StudentScoreProjectionDTO> findByQuizIdAndHighestScore(@Param("id") Long id);
+    @Query("""
+                SELECT qm.user.id AS userId, u.email AS email, MAX(qm.score) AS maxScore\s
+                                           FROM QuizMarks qm\s
+                                           JOIN User u ON u.id = qm.user.id\s
+                                           WHERE qm.quiz.id = :quizId\s
+                                           GROUP BY qm.user.id, u.email
+            """)
+    List<StudentScoreProjectionDTO> findByQuizIdAndHighestScore(@Param("quizId") Long quizId);
 }
