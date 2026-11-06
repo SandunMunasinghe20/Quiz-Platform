@@ -91,4 +91,13 @@ public class GlobalExceptionHandler {
         ));
     }
 
+    @ExceptionHandler(HttpClientErrorException.TooManyRequests.class)
+    public ResponseEntity<ErrorResponseDTO> handleTooManyRequestsException(HttpClientErrorException.TooManyRequests ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(new ErrorResponseDTO(
+                ex.getMessage(),
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                "Too Many Requests."
+        ));
+    }
+
 }
