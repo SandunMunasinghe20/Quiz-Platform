@@ -33,7 +33,6 @@ export default function Navbar() {
         <>
             <nav className="w-full bg-[#46178f] border-b border-purple-900/40 px-6 py-3 shadow-md">
                 <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-                    {/* Logo */}
                     <Link
                         href="/"
                         className="text-white text-2xl font-black tracking-wide hover:opacity-90 transition shrink-0"
@@ -43,13 +42,13 @@ export default function Navbar() {
 
 
                     <div className="flex items-center gap-4 shrink-0">
-                        {hasMounted && role === "student" && (
+                        {hasMounted && (
                             <>
                                 <Link
                                     href="/quiz/view/my-quizzes"
                                     className="text-white/90 hover:text-white font-semibold text-sm transition"
                                 >
-                                    My Scores
+                                    {role == "student" ? "My Scores" : "View Quizzes"}
                                 </Link>
                             </>
                         )}
