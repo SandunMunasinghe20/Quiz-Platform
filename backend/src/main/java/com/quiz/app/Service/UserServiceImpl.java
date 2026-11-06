@@ -2,11 +2,9 @@ package com.quiz.app.Service;
 
 import com.quiz.app.DTO.AuthDTO;
 import com.quiz.app.Entity.User;
+import com.quiz.app.Exception.ForbiddenException;
 import com.quiz.app.Exception.ResourceAlreadyExistException;
-import com.quiz.app.Exception.ResourceNotFoundException;
 import com.quiz.app.Repository.UserRepository;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
@@ -52,6 +50,9 @@ public class UserServiceImpl implements UserService {
 
         if (authDTO == null || authDTO.getEmail() == null || authDTO.getPassword() == null || authDTO.getRole() == null)
             throw new IllegalArgumentException("Required Data Missing");
+
+        if (!authDTO.getEmail().endsWith(".pdn.ac.lk"))
+            throw new ForbiddenException("Email Type Not supported. Use Your University Email.");
 
         if (!authDTO.getRole().equals("student") && !authDTO.getRole().equals("teacher"))
             throw new IllegalArgumentException("Incorrect User Role.");
