@@ -246,7 +246,7 @@ public class QuizServiceImpl implements QuizService {
 
         return ReviewQuizDTO.builder()
                 .quizId(quizMarks.getQuiz().getId())
-                .quizTitle(quizMarks.getQuiz().getTitle())
+                .title(quizMarks.getQuiz().getTitle())
                 .score(quizMarks.getScore())
                 .totalQuestions(quizMarks.getTotalQuestions())
                 .submittedAt(quizMarks.getSubmittedAt())
