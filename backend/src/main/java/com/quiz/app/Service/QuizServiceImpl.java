@@ -192,10 +192,10 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public Page<Long> getAllQuizzesByTeacher(Pageable pageable, Authentication authentication) {
-        Page<Long> pageableQuizIds = quizRepository.findByCreatorId(authentication.getName(), pageable);
+    public Page<QuizDTO> getAllQuizzesByTeacher(Pageable pageable, Authentication authentication) {
+        Page<Quiz> pageableQuizzes = quizRepository.findByCreatorId(authentication.getName(), pageable);
 
-        return pageableQuizIds;
+        return pageableQuizzes.map(this::mapToDTOForTeacher);
     }
 
     @Override
@@ -258,11 +258,21 @@ public class QuizServiceImpl implements QuizService {
     }
 
     @Override
-    public Page<Long> reviewQuizListByStudent(Pageable pageable, Authentication authentication) {
+    public Page<QuizDTO> reviewQuizListByStudent(Pageable pageable, Authentication authentication) {
         Long userId = Long.valueOf(authentication.getName());
-        Page<Long> quizIdList = quizMarksRepository.findDistinctQuizIdsOrderByLatestQuiz(userId, pageable);
+        Page<Quiz> quizzesList = quizMarksRepository.findDistinctQuizIdsOrderByLatestQuiz(userId, pageable);
 
-        return quizIdList;
+        return quizzesList.map(quiz -> {
+            Integer highestScore = quizMarksRepository.findByQuizIdAndUserIdAndHighestScore(quiz.getId(), userId);
+
+            return QuizDTO.builder()
+                    .id(quiz.getId())
+                    .title(quiz.getTitle())
+                    .score(highestScore)
+                    .isPublic(quiz.getIsPublic())
+                    .allowAnswerReview(quiz.getAllowAnswerReview())
+                    .build();
+        });
     }
 
     @Override
@@ -361,6 +371,7 @@ public class QuizServiceImpl implements QuizService {
                 .id(quiz.getId())
                 .questions(questionDTOList)
                 .title(quiz.getTitle())
+                .isPublic(quiz.getIsPublic())
                 .creatorId(quiz.getCreatorId())
                 .timeLimit(quiz.getTimeLimit())
                 .allowAnswerReview(quiz.getAllowAnswerReview())
@@ -396,6 +407,8 @@ public class QuizServiceImpl implements QuizService {
                 .questions(questionDTOList)
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
+                .allowAnswerReview(quiz.getAllowAnswerReview())
+                .isPublic(quiz.getIsPublic())
                 .timeLimit(quiz.getTimeLimit())
                 .batch(quiz.getBatch())
                 .build();

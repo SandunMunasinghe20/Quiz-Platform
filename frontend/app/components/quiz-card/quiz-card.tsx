@@ -5,20 +5,47 @@ import {useRouter} from "next/navigation";
 interface QuizCardProps {
     id?: number | string;
     role?: string | null;
+    title?: string;
     deletingId?: number | string | null;
     onDelete?: (id: number | string, e: React.MouseEvent) => void;
     isLoading?: boolean;
+    score?: number;
+    isPublic?: boolean;
 }
+
 
 export default function QuizCard({
                                      id,
+                                     title,
                                      role,
                                      deletingId,
+                                     isPublic,
+                                     score,
                                      onDelete,
                                      isLoading = false,
                                  }: QuizCardProps) {
     const router = useRouter();
     const isTeacher = role === "teacher";
+
+    const getBadgeStyles = () => {
+        if (isTeacher) {
+            return isPublic
+                ? "bg-green-100 text-green-800"
+                : "bg-amber-100 text-amber-800";
+        }
+
+        const numericScore = Number(score) || 0;
+
+        const sizeClasses = "text-base font-bold px-3 py-1";
+
+        if (numericScore >= 75) {
+            return `bg-green-100 text-green-800 ${sizeClasses}`;
+        }
+        if (numericScore >= 50) {
+            return `bg-yellow-100 text-yellow-800 ${sizeClasses}`;
+        }
+        return `bg-red-100 text-red-800 ${sizeClasses}`;
+    };
 
     if (isLoading) {
         return (
@@ -64,27 +91,18 @@ export default function QuizCard({
 
                         <div>
                             <h2 className="text-base font-bold text-slate-800 transition-colors group-hover:text-blue-600">
-                                Quiz #{id}
+                                {title}
                             </h2>
                             <p className="text-xs font-medium text-slate-400">
-                                {isTeacher ? `Reference #${id}` : "Attempt Completed"}
+                                {`Quiz #${id}`}
                             </p>
                         </div>
                     </div>
 
                     <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                            isTeacher
-                                ? "bg-emerald-50 text-emerald-600"
-                                : "bg-blue-50 text-blue-600"
-                        }`}
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getBadgeStyles()}`}
                     >
-                        <span
-                            className={`h-1.5 w-1.5 rounded-full ${
-                                isTeacher ? "bg-emerald-500" : "bg-blue-600"
-                            }`}
-                        />
-                        {isTeacher ? "Published" : "Completed"}
+                      {isTeacher ? (isPublic ? "Published" : "Draft") : `${score}%`}
                     </span>
                 </div>
             </div>
@@ -106,6 +124,7 @@ export default function QuizCard({
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
                     </svg>
                 </button>
+
 
                 {isTeacher && (
                     <button

@@ -14,7 +14,7 @@ public class RateLimitConfig {
 
     @Bean
     public Bucket bucket() {
-        Bandwidth limit = Bandwidth.classic(10, Refill.greedy(5, Duration.ofMinutes(1)));
+        Bandwidth limit = Bandwidth.classic(60, Refill.greedy(40, Duration.ofMinutes(1)));
         return Bucket4j.builder()
                 .addLimit(limit)
                 .build();

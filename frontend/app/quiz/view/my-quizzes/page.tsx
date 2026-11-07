@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useState} from "react";
 import {toast} from "sonner";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
@@ -17,8 +17,16 @@ interface SpringPage<T> {
     empty: boolean;
 }
 
+interface Quiz {
+    id: number;
+    title: string;
+    isPublic: boolean;
+    allowAnswerReview: boolean;
+    score: number;
+}
+
 export default function QuizzesPage() {
-    const [quizIds, setQuizIds] = useState<number[]>([]);
+    const [quizzes, setQuizzes] = useState<Quiz[]>([]);
     const [currentPage, setCurrentPage] = useState<number>(0);
     const [totalPages, setTotalPages] = useState<number>(0);
 
@@ -69,8 +77,8 @@ export default function QuizzesPage() {
                 }
 
 
-                const data: SpringPage<number> = await res.json();
-                setQuizIds(Array.isArray(data.content) ? data.content : []);
+                const data: SpringPage<Quiz> = await res.json();
+                setQuizzes(Array.isArray(data.content) ? data.content : []);
                 setTotalPages(data.totalPages ?? 0);
                 console.log(data);
             } catch {
@@ -83,14 +91,6 @@ export default function QuizzesPage() {
         fetchQuizzes(currentPage);
     }, [router, currentPage]);
 
-    const filteredQuizIds = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
-        if (!query) return quizIds;
-
-        return quizIds.filter((id) =>
-            id.toString().toLowerCase().includes(query)
-        );
-    }, [quizIds, searchQuery]);
 
     const handleDeleteQuiz = async (id: number | string, e: React.MouseEvent) => {
         e.stopPropagation();
@@ -119,7 +119,7 @@ export default function QuizzesPage() {
                 return;
             }
 
-            setQuizIds((prev) => prev.filter((quizId) => quizId !== id));
+            setQuizzes((prev) => prev.filter((quiz) => quiz.id !== id));
             toast.success("Quiz deleted successfully");
         } catch {
             toast.error("Error occurred while deleting quiz");
@@ -165,7 +165,7 @@ export default function QuizzesPage() {
                             </div>
                         ))}
                     </div>
-                ) : filteredQuizIds.length === 0 ? (
+                ) : quizzes.length === 0 ? (
                     <div
                         className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white p-12 text-center">
                         <span className="text-5xl">📝</span>
@@ -198,11 +198,14 @@ export default function QuizzesPage() {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {filteredQuizIds.map((id) => (
+                        {quizzes.map((quiz) => (
                             <QuizCard
-                                key={id}
-                                id={id}
+                                key={quiz.id}
+                                id={quiz.id}
                                 role={role}
+                                title={quiz.title}
+                                score={quiz.score}
+                                isPublic={quiz.isPublic}
                                 deletingId={deletingId}
                                 onDelete={handleDeleteQuiz}
                             />
