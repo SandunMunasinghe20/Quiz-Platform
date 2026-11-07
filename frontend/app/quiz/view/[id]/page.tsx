@@ -44,6 +44,7 @@ function QuizViewerContent() {
     const [quiz, setQuiz] = useState<Quiz | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
+    const [error, setError] = useState<string>("");
 
     const [role] = useState<string | null>(() => {
         if (typeof window !== "undefined") return localStorage.getItem("role");
@@ -97,13 +98,15 @@ function QuizViewerContent() {
                 if (!res.ok) {
                     const data = await res.json();
                     toast.error(data.message);
+                    setError(data.message);
                     return;
                 }
 
                 const data: Quiz = await res.json();
                 setQuiz(data);
                 console.log(data);
-            } catch {
+            } catch (error) {
+                setError("Failed to fetch quiz");
                 toast.error("Failed to fetch quiz");
             } finally {
                 setIsLoading(false);
@@ -130,10 +133,8 @@ function QuizViewerContent() {
             <div className="flex min-h-screen flex-col items-center justify-center bg-slate-100 p-6 font-sans">
                 <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-lg">
                     <span className="text-4xl">⚠️</span>
-                    <h2 className="mt-3 text-xl font-bold text-slate-800">Quiz not found</h2>
-                    <p className="mt-1 text-sm text-slate-500">
-                        This quiz doesn&apos;t allow reviews or does not exist.
-                    </p>
+                    <h2 className="mt-3 text-xl font-bold text-slate-800">{error}</h2>
+                    
                     <Link
                         href="/quiz/view/my-quizzes"
                         className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white shadow hover:bg-indigo-700"

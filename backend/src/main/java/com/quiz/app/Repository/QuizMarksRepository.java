@@ -2,6 +2,7 @@ package com.quiz.app.Repository;
 
 
 import com.quiz.app.DTO.StudentScoreProjectionDTO;
+import com.quiz.app.Entity.Quiz;
 import com.quiz.app.Entity.QuizMarks;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,13 +20,13 @@ public interface QuizMarksRepository extends JpaRepository<QuizMarks, Long> {
     Optional<QuizMarks> findFirstByQuizIdAndUserIdOrderByScoreDesc(Long quizId, Long userId);
 
     @Query(
-            value = "SELECT q.quiz.id FROM QuizMarks q " +
+            value = "SELECT q.quiz FROM QuizMarks q " +
                     "WHERE q.user.id = :userId " +
                     "GROUP BY q.quiz.id " +
                     "ORDER BY MAX(q.quiz.id) DESC",
             countQuery = "SELECT COUNT(DISTINCT q.quiz.id) FROM QuizMarks q WHERE q.user.id = :userId"
     )
-    Page<Long> findDistinctQuizIdsOrderByLatestQuiz(
+    Page<Quiz> findDistinctQuizIdsOrderByLatestQuiz(
             @Param("userId") Long userId,
             Pageable pageable
     );
@@ -42,4 +43,14 @@ public interface QuizMarksRepository extends JpaRepository<QuizMarks, Long> {
                                            GROUP BY qm.user.id, u.email
             """)
     List<StudentScoreProjectionDTO> findByQuizIdAndHighestScore(@Param("quizId") Long quizId);
+
+    @Query("""
+                SELECT MAX(qm.score)
+                FROM QuizMarks qm
+                WHERE qm.quiz.id = :quizId AND qm.user.id = :userId
+            """)
+    Integer findByQuizIdAndUserIdAndHighestScore(
+            @Param("quizId") Long quizId,
+            @Param("userId") Long userId
+    );
 }

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 public interface QuizRepository extends JpaRepository<Quiz, Long> {
 
 
-    @Query("SELECT q.id from Quiz q where q.creatorId = :id")
-    Page<Long> findByCreatorId(@Param("id") String id, Pageable pageable);
+    @Query("SELECT q from Quiz q where q.creatorId = :id")
+    Page<Quiz> findByCreatorId(@Param("id") String id, Pageable pageable);
 
 }

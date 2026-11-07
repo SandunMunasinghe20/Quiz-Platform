@@ -20,6 +20,8 @@ public class QuizDTO {
     private Long timeLimit;
     private String batch;
     private Boolean allowAnswerReview;
+    private Boolean isPublic;
+    private Integer score;
 
     private List<QuestionDTO> questions = new ArrayList<>();
 
