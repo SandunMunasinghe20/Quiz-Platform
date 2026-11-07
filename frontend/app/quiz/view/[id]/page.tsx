@@ -28,6 +28,7 @@ interface Quiz {
     description?: string;
     isPublic: boolean;
     allowAnswerReview: boolean;
+    numOfAttemptsAllowed: number;
     score?: number;
     totalQuestions?: number;
     submittedAt?: string;
@@ -134,7 +135,7 @@ function QuizViewerContent() {
                 <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-lg">
                     <span className="text-4xl">⚠️</span>
                     <h2 className="mt-3 text-xl font-bold text-slate-800">{error}</h2>
-                    
+
                     <Link
                         href="/quiz/view/my-quizzes"
                         className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2 text-sm font-bold text-white shadow hover:bg-indigo-700"
@@ -162,7 +163,7 @@ function QuizViewerContent() {
                                 {role === "teacher" ? "Teacher Preview" : "Review Submission"}
                             </span>
                             <span className="text-xs text-slate-400">ID: #{quiz.quizId ?? quizId}</span>
-                            {quiz.score !== undefined && (
+                            {role === "student" && (
                                 <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
                                     Score: {quiz.score}%
                                 </span>
@@ -272,52 +273,78 @@ function QuizViewerContent() {
                 </main>
 
                 <aside className="w-full shrink-0 lg:w-72">
-                    <div className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <h3 className="mb-3 text-xs font-bold tracking-wider text-slate-400 uppercase">
-                            Question List ({quiz.questions.length})
-                        </h3>
+                    <div className="sticky top-6 flex flex-col gap-4">
+                        {/* Main Card */}
+                        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all">
 
-                        <div
-                            className="grid max-h-[70vh] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-6 lg:grid-cols-4">
-                            {quiz.questions.map((q, idx) => {
-                                const selectedOpt = quiz.submittedAnswers?.[q.id];
-                                const correctOpt = q.options?.find((o) => o.isCorrect)?.id;
-                                const isAnswerCorrect = selectedOpt !== undefined && selectedOpt === correctOpt;
+                            {/* Header */}
+                            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                                    Questions
+                                </h3>
+                                <span
+                                    className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                    {quiz.questions.length} total
+                </span>
+                            </div>
 
-                                return (
-                                    <button
-                                        key={idx}
-                                        type="button"
-                                        onClick={() => setCurrentIdx(idx)}
-                                        className={`relative flex h-10 w-full items-center justify-center rounded-lg text-xs font-bold transition ${
-                                            currentIdx === idx
-                                                ? "bg-indigo-600 text-white shadow ring-2 ring-indigo-400 ring-offset-2"
-                                                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                                        }`}
-                                    >
-                                        <span>{idx + 1}</span>
-                                        {quiz.submittedAnswers && (
-                                            <span
-                                                className={`absolute top-1 right-1 h-2 w-2 rounded-full ${
-                                                    isAnswerCorrect ? "bg-emerald-500" : "bg-red-500"
-                                                }`}
-                                            />
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
+                            <div
+                                className="grid max-h-[55vh] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-6 lg:grid-cols-4">
+                                {quiz.questions.map((q, idx) => {
+                                    const selectedOpt = quiz.submittedAnswers?.[q.id];
+                                    const correctOpt = q.options?.find((o) => o.isCorrect)?.id;
+                                    const isAnswerCorrect = selectedOpt !== undefined && selectedOpt === correctOpt;
+                                    const isActive = currentIdx === idx;
 
-                        {quiz.submittedAnswers && (
-                            <div className="mt-4 border-t border-slate-100 pt-3 text-[11px] font-medium text-slate-500">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <span className="h-2 w-2 rounded-full bg-emerald-500"/> Correct
+                                    return (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() => setCurrentIdx(idx)}
+                                            className={`group relative flex h-10 w-full items-center justify-center rounded-xl text-xs font-bold transition-all duration-150 active:scale-95 ${
+                                                isActive
+                                                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 ring-2 ring-indigo-500 ring-offset-2"
+                                                    : "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60"
+                                            }`}
+                                        >
+                                            <span>{idx + 1}</span>
+
+                                            {quiz.submittedAnswers && (
+                                                <span
+                                                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                                                        isAnswerCorrect ? "bg-emerald-500" : "bg-rose-500"
+                                                    }`}
+                                                />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {quiz.submittedAnswers && (
+                                <div
+                                    className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-[11px] font-semibold text-slate-500">
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="h-2 w-2 rounded-full bg-emerald-500"/>
+                                        <span>Correct</span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                        <span className="h-2 w-2 rounded-full bg-rose-500"/>
+                                        <span>Incorrect</span>
+                                    </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="h-2 w-2 rounded-full bg-red-500"/> Incorrect / Unanswered
+                            )}
+
+                            <div className="mt-4 border-t border-slate-100 pt-3">
+                                <div
+                                    className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs border border-slate-100">
+                                    <span className="font-medium text-slate-500">Attempts Allowed</span>
+                                    <span className="font-bold text-slate-800">
+                        {quiz.numOfAttemptsAllowed > 0 ? quiz.numOfAttemptsAllowed : 0}
+                    </span>
                                 </div>
                             </div>
-                        )}
+                        </div>
                     </div>
                 </aside>
 

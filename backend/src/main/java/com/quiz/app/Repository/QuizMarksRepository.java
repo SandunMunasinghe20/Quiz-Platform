@@ -46,11 +46,13 @@ public interface QuizMarksRepository extends JpaRepository<QuizMarks, Long> {
 
     @Query("""
                 SELECT MAX(qm.score)
-                FROM QuizMarks qm
-                WHERE qm.quiz.id = :quizId AND qm.user.id = :userId
+                FROM QuizMarks qm WHERE qm.quiz.id = :quizId AND qm.user.id = :userId
             """)
     Integer findByQuizIdAndUserIdAndHighestScore(
             @Param("quizId") Long quizId,
             @Param("userId") Long userId
     );
+
+    @Query("SELECT COUNT(qm.user.id) FROM QuizMarks qm WHERE qm.user.id = :id")
+    Integer countAllByUser_Id(@Param("id") Long id);
 }

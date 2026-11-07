@@ -37,13 +37,13 @@ public class QuizController {
     @PreAuthorize("hasAuthority('teacher')")
     @GetMapping("/all/{pageNumber}")
     public ResponseEntity<Page<QuizDTO>> getAllQuizzesByTeacher(@PathVariable int pageNumber, Authentication authentication) {
-        return ResponseEntity.ok(quizService.getAllQuizzesByTeacher(PageRequest.of(pageNumber, 6, Sort.by(Sort.Direction.DESC, "id")), authentication));
+        return ResponseEntity.ok(quizService.getAllQuizzesByTeacher(PageRequest.of(pageNumber, 9, Sort.by(Sort.Direction.DESC, "id")), authentication));
     }
 
     @PreAuthorize("hasAuthority('student')")
     @GetMapping("/review/all/{pageNumber}")
     public ResponseEntity<Page<QuizDTO>> getQuizListDoneByStudent(@PathVariable int pageNumber, Authentication authentication) {
-        return ResponseEntity.ok(quizService.reviewQuizListByStudent(PageRequest.of(pageNumber, 6), authentication));
+        return ResponseEntity.ok(quizService.reviewQuizListByStudent(PageRequest.of(pageNumber, 9), authentication));
     }
 
     @PreAuthorize("hasAuthority('student')")
