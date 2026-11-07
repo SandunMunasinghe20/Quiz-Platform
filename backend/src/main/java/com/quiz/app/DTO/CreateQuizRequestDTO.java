@@ -17,5 +17,7 @@ public class CreateQuizRequestDTO {
     private Boolean allowAnswerReview;
     private Long timeLimit;
     private String batch;
+    private Integer numOfAttemptsAllowed;
+    
     private List<CreateQuestionRequestDTO> questions;
 }

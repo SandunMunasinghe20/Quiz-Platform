@@ -22,6 +22,9 @@ public class QuizDTO {
     private Boolean allowAnswerReview;
     private Boolean isPublic;
     private Integer score;
+    private Integer numOfAttemptsAllowed;
+    private Integer attemptsRemaining;
+
 
     private List<QuestionDTO> questions = new ArrayList<>();
 

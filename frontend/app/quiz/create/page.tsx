@@ -26,6 +26,7 @@ interface Quiz {
     timeLimit: number;
     batch: string;
     allowAnswerReview: boolean;
+    numOfAttemptsAllowed: number;
     questions: Question[];
 }
 
@@ -68,6 +69,7 @@ export default function QuizMakerPage() {
         timeLimit: 60,
         allowAnswerReview: true,
         questions: [createNewQuestion()],
+        numOfAttemptsAllowed: 1,
     });
 
     const [activeIdx, setActiveIdx] = useState<number>(0);
@@ -272,6 +274,7 @@ export default function QuizMakerPage() {
                 timeLimit: quiz.timeLimit,
                 questions: questionsPayload,
                 batch: quiz.batch,
+                numOfAttemptsAllowed: quiz.numOfAttemptsAllowed,
             };
 
             console.log(payload)
@@ -547,7 +550,6 @@ export default function QuizMakerPage() {
         {String.fromCharCode(65 + optIdx)}
     </span>
 
-                                        {/* Auto-expanding Input Area */}
                                         <textarea
                                             rows={1}
                                             value={opt.optionText}
@@ -566,7 +568,6 @@ export default function QuizMakerPage() {
                                             className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 text-sm font-semibold tracking-tight text-slate-800 placeholder-slate-400 focus:outline-none"
                                         />
 
-                                        {/* Mark Correct Toggle */}
                                         <button
                                             type="button"
                                             onClick={() => handleToggleCorrect(optIdx)}
@@ -664,6 +665,25 @@ export default function QuizMakerPage() {
                                     <option value="E25">E 25</option>
 
                                 </select>
+                            </div>
+                        </div>
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-600">
+                                Attempts Allowed
+                            </label>
+                            <div className="relative">
+                                <input
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={quiz.numOfAttemptsAllowed || 1}
+                                    onChange={(e) => {
+                                        const val = e.target.value === "" ? 1 : Number(e.target.value);
+                                        setQuiz((prev) => ({...prev, numOfAttemptsAllowed: val}));
+                                    }}
+                                    placeholder="e.g. 3"
+                                    className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
+                                />
                             </div>
                         </div>
 

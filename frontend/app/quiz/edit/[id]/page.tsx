@@ -29,6 +29,7 @@ interface Quiz {
     timeLimit: number;
     batch: string;
     allowAnswerReview: boolean;
+    numOfAttemptsAllowed: number;
     questions: Question[];
 }
 
@@ -79,6 +80,7 @@ export default function EditQuizPage() {
         batch: "E21",
         timeLimit: 60,
         allowAnswerReview: true,
+        numOfAttemptsAllowed: 1,
         questions: [createNewQuestion()],
     });
 
@@ -120,10 +122,12 @@ export default function EditQuizPage() {
                 const data = await res.json();
                 setQuiz({
                     ...data,
+                    numOfAttemptsAllowed: data.numOfAttemptsAllowed || 1,
                     questions: data.questions?.length
                         ? data.questions.map((q: Partial<Question>) => createNewQuestion(q))
                         : [createNewQuestion()],
                 });
+                console.log(data);
             } catch (err) {
                 console.error(err);
                 toast.error("Failed to fetch quiz data.");
@@ -349,6 +353,7 @@ export default function EditQuizPage() {
                 timeLimit: quiz.timeLimit,
                 questions: questionsPayload,
                 batch: quiz.batch,
+                numOfAttemptsAllowed: quiz.numOfAttemptsAllowed,
             };
             console.log(payload);
             const response = await fetch(`${backendUrl}/api/quiz`, {
@@ -394,10 +399,6 @@ export default function EditQuizPage() {
                 <header
                     className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
                     <div className="flex items-center gap-3">
-                        <span
-                            className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-black tracking-widest text-white uppercase">
-                            Edit Quiz
-                        </span>
                         <input
                             type="text"
                             value={quiz.title}
@@ -737,6 +738,26 @@ export default function EditQuizPage() {
                                 <option value="E24">E 24</option>
                                 <option value="E25">E 25</option>
                             </select>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-600">
+                                Attempts Allowed
+                            </label>
+                            <div className="relative">
+                                <input
+                                    type="number"
+                                    min={1}
+                                    step={1}
+                                    value={quiz.numOfAttemptsAllowed || 1}
+                                    onChange={(e) => {
+                                        const val = e.target.value === "" ? 1 : Number(e.target.value);
+                                        setQuiz((prev) => ({...prev, numOfAttemptsAllowed: val}));
+                                    }}
+                                    placeholder="e.g. 3"
+                                    className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
+                                />
+                            </div>
                         </div>
 
                         <hr className="border-slate-200"/>

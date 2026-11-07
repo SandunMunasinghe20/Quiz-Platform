@@ -29,6 +29,7 @@ public class Quiz {
     private LocalDateTime createdAt;
     private Long timeLimit;
     private String batch;
+    private Integer numOfAttemptsAllowed;
 
     @OneToMany(
             mappedBy = "quiz",
