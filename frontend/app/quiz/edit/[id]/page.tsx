@@ -30,6 +30,7 @@ interface Quiz {
     batch: string;
     allowAnswerReview: boolean;
     numOfAttemptsAllowed: number;
+    scheduledTime: string | null;
     questions: Question[];
 }
 
@@ -353,6 +354,7 @@ export default function EditQuizPage() {
                 timeLimit: quiz.timeLimit,
                 questions: questionsPayload,
                 batch: quiz.batch,
+                scheduledTime: quiz.scheduledTime,
                 numOfAttemptsAllowed: quiz.numOfAttemptsAllowed,
             };
             console.log(payload);
@@ -755,6 +757,26 @@ export default function EditQuizPage() {
                                         setQuiz((prev) => ({...prev, numOfAttemptsAllowed: val}));
                                     }}
                                     placeholder="e.g. 3"
+                                    className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-600">
+                                Schedule Quiz (Date & Time)
+                            </label>
+                            <div className="relative">
+                                <input
+                                    type="datetime-local"
+                                    value={quiz.scheduledTime || ""}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setQuiz((prev) => ({
+                                            ...prev,
+                                            scheduledTime: val ? val : null
+                                        }));
+                                    }}
                                     className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
                                 />
                             </div>

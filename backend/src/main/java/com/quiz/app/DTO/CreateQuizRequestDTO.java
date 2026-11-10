@@ -2,6 +2,7 @@ package com.quiz.app.DTO;
 
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -18,6 +19,7 @@ public class CreateQuizRequestDTO {
     private Long timeLimit;
     private String batch;
     private Integer numOfAttemptsAllowed;
-    
+    private LocalDateTime scheduledTime;
+
     private List<CreateQuestionRequestDTO> questions;
 }

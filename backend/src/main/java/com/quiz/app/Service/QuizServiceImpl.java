@@ -26,31 +26,50 @@ public class QuizServiceImpl implements QuizService {
     private final QuizRepository quizRepository;
     private final UserRepository userRepository;
     private final QuizMarksRepository quizMarksRepository;
+    private final TaskSchedulingService taskSchedulingService;
 
     private final Integer pageSize = 20;
 
     public QuizServiceImpl(
             QuizRepository quizRepository,
             UserRepository userRepository,
-            QuizMarksRepository quizMarksRepository
+            QuizMarksRepository quizMarksRepository,
+            TaskSchedulingService taskSchedulingService
     ) {
         this.quizRepository = quizRepository;
         this.userRepository = userRepository;
         this.quizMarksRepository = quizMarksRepository;
+        this.taskSchedulingService = taskSchedulingService;
     }
 
     @Override
     @Transactional
     public String createQuiz(CreateQuizRequestDTO createQuizRequestDTO, Authentication authentication) {
+
+        LocalDateTime scheduledTime = createQuizRequestDTO.getScheduledTime();
+        boolean hasSchedule = scheduledTime != null;
+        boolean initialIsPublic;
+        if (hasSchedule)
+            initialIsPublic = false;
+        else
+            initialIsPublic = createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true;
+
+
+        if (hasSchedule) {
+            if (scheduledTime.isBefore(LocalDateTime.now()))
+                throw new ForbiddenException("Scheduled Time Expired Already.");
+        }
+
         Quiz quiz = Quiz.builder()
                 .creatorId(Long.valueOf(authentication.getName()))
                 .title(createQuizRequestDTO.getTitle())
-                .isPublic(createQuizRequestDTO.getIsPublic() != null ? createQuizRequestDTO.getIsPublic() : true)
+                .isPublic(initialIsPublic)
                 .allowAnswerReview(createQuizRequestDTO.getAllowAnswerReview())
                 .numOfAttemptsAllowed(createQuizRequestDTO.getNumOfAttemptsAllowed())
                 .createdAt(LocalDateTime.now())
                 .timeLimit(createQuizRequestDTO.getTimeLimit())
                 .batch(createQuizRequestDTO.getBatch() != null ? createQuizRequestDTO.getBatch().toLowerCase() : null)
+                .scheduledTime(createQuizRequestDTO.getScheduledTime() != null ? createQuizRequestDTO.getScheduledTime() : null)
                 .questions(new ArrayList<>())
                 .build();
 
@@ -81,7 +100,11 @@ public class QuizServiceImpl implements QuizService {
             }
         }
 
-        quizRepository.save(quiz);
+        Quiz savedQuiz = quizRepository.save(quiz);
+
+        if (hasSchedule)
+            taskSchedulingService.makeQuizPublic(scheduledTime, savedQuiz.getId());
+
         return "Quiz Saved Successfully.";
     }
 
@@ -326,6 +349,7 @@ public class QuizServiceImpl implements QuizService {
         quiz.setTimeLimit(createQuizRequestDTO.getTimeLimit());
         quiz.setBatch(createQuizRequestDTO.getBatch());
         quiz.setNumOfAttemptsAllowed(createQuizRequestDTO.getNumOfAttemptsAllowed());
+        quiz.setScheduledTime(createQuizRequestDTO.getScheduledTime());
 
         if (createQuizRequestDTO.getQuestions() != null) {
             for (int i = 0; i < createQuizRequestDTO.getQuestions().size(); i++) {
@@ -392,6 +416,7 @@ public class QuizServiceImpl implements QuizService {
                 .timeLimit(quiz.getTimeLimit())
                 .allowAnswerReview(quiz.getAllowAnswerReview())
                 .numOfAttemptsAllowed(quiz.getNumOfAttemptsAllowed())
+                .scheduledTime(quiz.getScheduledTime())
                 .batch(quiz.getBatch())
                 .build();
     }
@@ -431,6 +456,7 @@ public class QuizServiceImpl implements QuizService {
                 .attemptsRemaining(quiz.getNumOfAttemptsAllowed() - attemptsUsed)
                 .isPublic(quiz.getIsPublic())
                 .timeLimit(quiz.getTimeLimit())
+                .scheduledTime(quiz.getScheduledTime())
                 .batch(quiz.getBatch())
                 .build();
     }
