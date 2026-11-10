@@ -24,7 +24,7 @@ public class QuizDTO {
     private Boolean isPublic;
     private Integer score;
     private Integer numOfAttemptsAllowed;
-    private Integer attemptsRemaining;
+    private Long attemptsRemaining;
     private LocalDateTime scheduledTime;
 
 

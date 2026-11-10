@@ -28,7 +28,6 @@ public class QuizServiceImpl implements QuizService {
     private final QuizMarksRepository quizMarksRepository;
     private final TaskSchedulingService taskSchedulingService;
 
-    private final Integer pageSize = 20;
 
     public QuizServiceImpl(
             QuizRepository quizRepository,
@@ -126,19 +125,15 @@ public class QuizServiceImpl implements QuizService {
         if (Boolean.FALSE.equals(quiz.getIsPublic()))
             throw new ResourceNotFoundException("Quiz is not public");
 
-        Integer attemptsUsed = quizMarksRepository.countAllByUser_Id(Long.valueOf(authentication.getName()));
 
         checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
-        QuizDTO quizDTO = mapToDTOForStudent(quiz, authentication);
+        return mapToDTOForStudent(quiz, authentication);
 
-        if (quiz.getNumOfAttemptsAllowed() >= attemptsUsed)
-            quizDTO.setAttemptsRemaining(quiz.getNumOfAttemptsAllowed() - attemptsUsed);
-
-        return quizDTO;
     }
 
     @Override
+    @Transactional
     public String submitQuiz(SubmitQuizDTO submitQuizDTO, Long id, Authentication authentication) {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist For Given Quiz Id."));
 
@@ -147,7 +142,7 @@ public class QuizServiceImpl implements QuizService {
 
         checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
-        Integer attemptsUsed = quizMarksRepository.countAllByUser_Id(Long.valueOf(authentication.getName()));
+        Long attemptsUsed = quizMarksRepository.countByUserIdAndQuizId(Long.valueOf(authentication.getName()), id);
 
         if (quiz.getNumOfAttemptsAllowed() <= attemptsUsed)
             throw new ForbiddenException("You have used your all attempts.");
@@ -159,6 +154,9 @@ public class QuizServiceImpl implements QuizService {
 
         int score = 0;
         List<Question> questions = quiz.getQuestions();
+        if (questions == null || questions.isEmpty())
+            throw new IllegalStateException("Quiz contains no questions.");
+
 
         for (Question question : questions) {
             Long selectedOptionId = userAnswers.get(question.getId());
@@ -183,8 +181,6 @@ public class QuizServiceImpl implements QuizService {
         User user = userRepository.findById(Long.valueOf(authentication.getName()))
                 .orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
 
-        if (questions == null || questions.isEmpty())
-            throw new IllegalStateException("Quiz contains no questions.");
 
         int scorePercentage = (int) Math.round(((double) score / questions.size()) * 100);
 
@@ -300,7 +296,7 @@ public class QuizServiceImpl implements QuizService {
 
         return quizzesList.map(quiz -> {
             Integer highestScore = quizMarksRepository.findByQuizIdAndUserIdAndHighestScore(quiz.getId(), userId);
-            Integer attemptsUsed = quizMarksRepository.countAllByUser_Id(Long.valueOf(authentication.getName()));
+            Long attemptsUsed = quizMarksRepository.countByUserIdAndQuizId(userId, quiz.getId());
 
             return QuizDTO.builder()
                     .id(quiz.getId())
@@ -308,7 +304,7 @@ public class QuizServiceImpl implements QuizService {
                     .score(highestScore)
                     .isPublic(quiz.getIsPublic())
                     .allowAnswerReview(quiz.getAllowAnswerReview())
-                    .attemptsRemaining(quiz.getNumOfAttemptsAllowed() - attemptsUsed)
+                    .attemptsRemaining(Math.max(0, quiz.getNumOfAttemptsAllowed() - attemptsUsed))
                     .build();
         });
     }
@@ -444,7 +440,7 @@ public class QuizServiceImpl implements QuizService {
                                  .build())
                 .toList();
 
-        Integer attemptsUsed = quizMarksRepository.countAllByUser_Id(Long.valueOf(authentication.getName()));
+        Long attemptsUsed = quizMarksRepository.countByUserIdAndQuizId(Long.valueOf(authentication.getName()), quiz.getId());
 
 
         return QuizDTO.builder()
@@ -453,7 +449,7 @@ public class QuizServiceImpl implements QuizService {
                 .title(quiz.getTitle())
                 .creatorId(quiz.getCreatorId())
                 .allowAnswerReview(quiz.getAllowAnswerReview())
-                .attemptsRemaining(quiz.getNumOfAttemptsAllowed() - attemptsUsed)
+                .attemptsRemaining(Math.max(0, quiz.getNumOfAttemptsAllowed() - attemptsUsed))
                 .isPublic(quiz.getIsPublic())
                 .timeLimit(quiz.getTimeLimit())
                 .scheduledTime(quiz.getScheduledTime())
