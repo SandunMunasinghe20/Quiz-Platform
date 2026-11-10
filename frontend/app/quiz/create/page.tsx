@@ -5,6 +5,10 @@ import {toast} from "sonner";
 import Navbar from "@/app/components/navbar";
 import {FileUploader} from "react-drag-drop-files";
 import {useRouter} from "next/navigation";
+import moment from "moment";
+import ScheduledTimeInput from "@/app/components/dateT-time-input/date-time-input";
+
+// todo: need to time check also
 
 interface AnswerOption {
     id?: number;
@@ -27,6 +31,7 @@ interface Quiz {
     batch: string;
     allowAnswerReview: boolean;
     numOfAttemptsAllowed: number;
+    scheduledTime: string | null;
     questions: Question[];
 }
 
@@ -70,13 +75,13 @@ export default function QuizMakerPage() {
         allowAnswerReview: true,
         questions: [createNewQuestion()],
         numOfAttemptsAllowed: 1,
+        scheduledTime: null,
     });
 
     const [activeIdx, setActiveIdx] = useState<number>(0);
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [token, setToken] = useState<string | null>(null);
     const [topic, setTopic] = useState<string | null>(null);
-
     const currentQ = quiz.questions[activeIdx];
 
     const previewUrl = useMemo(() => {
@@ -228,6 +233,7 @@ export default function QuizMakerPage() {
         setActiveIdx((prev) => (prev >= idx && prev > 0 ? prev - 1 : 0));
     };
 
+
     const handleSaveQuiz = async () => {
         if (!quiz.title.trim()) {
             toast.error("Please provide a quiz title.");
@@ -236,6 +242,14 @@ export default function QuizMakerPage() {
 
         if (quiz.timeLimit <= 0 || isNaN(quiz.timeLimit)) {
             toast.error("Please enter a valid time limit in seconds.");
+            return;
+        }
+
+        const scheduledTime = moment(quiz.scheduledTime);
+        const currentDate = moment();
+
+        if (currentDate.isAfter(scheduledTime)) {
+            toast.error("Scheduled Time Already Expired");
             return;
         }
 
@@ -274,6 +288,7 @@ export default function QuizMakerPage() {
                 timeLimit: quiz.timeLimit,
                 questions: questionsPayload,
                 batch: quiz.batch,
+                scheduledTime: quiz.scheduledTime,
                 numOfAttemptsAllowed: quiz.numOfAttemptsAllowed,
             };
 
@@ -631,7 +646,15 @@ export default function QuizMakerPage() {
                                 <input
                                     type="checkbox"
                                     checked={quiz.isPublic}
-                                    onChange={(e) => setQuiz((prev) => ({...prev, isPublic: e.target.checked}))}
+                                    onChange={(e) => setQuiz((prev) => (
+                                            {
+                                                ...prev,
+                                                isPublic: e.target.checked,
+                                                scheduledTime: null
+
+                                            }
+                                        )
+                                    )}
                                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                             </div>
@@ -686,6 +709,16 @@ export default function QuizMakerPage() {
                                 />
                             </div>
                         </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-bold text-slate-600">
+                                Schedule Quiz (Date & Time)
+                            </label>
+                            <div className="relative">
+                                <ScheduledTimeInput quiz={quiz} setQuiz={setQuiz}/>
+                            </div>
+                        </div>
+
 
                         <hr className="border-slate-200"/>
 
