@@ -52,7 +52,8 @@ public interface QuizMarksRepository extends JpaRepository<QuizMarks, Long> {
             @Param("quizId") Long quizId,
             @Param("userId") Long userId
     );
+    
 
-    @Query("SELECT COUNT(qm.user.id) FROM QuizMarks qm WHERE qm.user.id = :id")
-    Integer countAllByUser_Id(@Param("id") Long id);
+    @Query("SELECT count(qm) FROM QuizMarks qm WHERE qm.user.id = :userId AND qm.quiz.id = :quizId")
+    Long countByUserIdAndQuizId(@Param("userId") Long userId, @Param("quizId") Long quizId);
 }
