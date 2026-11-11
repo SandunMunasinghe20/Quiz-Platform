@@ -105,7 +105,7 @@ export default function QuizCard({
                         <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getBadgeStyles()}`}
                         >
-              {isTeacher ? (isPublic ? "Published" : "Draft") : `${score}%`}
+              {isTeacher ? (isPublic ? "Published" : "Private") : `${score}%`}
             </span>
                     </div>
                 </div>

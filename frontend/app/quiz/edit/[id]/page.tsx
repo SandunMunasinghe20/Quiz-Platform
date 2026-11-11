@@ -5,6 +5,7 @@ import {toast} from "sonner";
 import Navbar from "@/app/components/navbar";
 import {FileUploader} from "react-drag-drop-files";
 import {useParams, useRouter} from "next/navigation";
+import ScheduledTimeInput from "@/app/components/dateT-time-input/date-time-input";
 
 interface AnswerOption {
     id?: number;
@@ -25,7 +26,7 @@ interface Quiz {
     id?: number;
     title: string;
     description: string;
-    isPublic: boolean;
+    isPublic: boolean | null;
     timeLimit: number;
     batch: string;
     allowAnswerReview: boolean;
@@ -33,6 +34,17 @@ interface Quiz {
     scheduledTime: string | null;
     questions: Question[];
 }
+
+//todo: only allow scheduked time or ispubllick
+type QuizVisibilityProps =
+    | {
+    isPublic?: boolean;
+    scheduledAt?: never;
+}
+    | {
+    isPublic?: never;
+    scheduledAt: string | Date;
+};
 
 const THEMES = [
     {bg: "bg-red-500", border: "border-red-600", shape: "▲", label: "Red"},
@@ -708,7 +720,11 @@ export default function EditQuizPage() {
                                 <input
                                     type="checkbox"
                                     checked={Boolean(quiz.isPublic)}
-                                    onChange={(e) => setQuiz((prev) => ({...prev, isPublic: e.target.checked}))}
+                                    onChange={(e) => setQuiz((prev) => ({
+                                        ...prev,
+                                        isPublic: e.target.checked,
+                                        scheduledTime: null
+                                    }))}
                                     className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                             </div>
@@ -769,18 +785,7 @@ export default function EditQuizPage() {
                                 Schedule Quiz (Date & Time)
                             </label>
                             <div className="relative">
-                                <input
-                                    type="datetime-local"
-                                    value={quiz.scheduledTime || ""}
-                                    onChange={(e) => {
-                                        const val = e.target.value;
-                                        setQuiz((prev) => ({
-                                            ...prev,
-                                            scheduledTime: val ? val : null
-                                        }));
-                                    }}
-                                    className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
-                                />
+                                <ScheduledTimeInput quiz={quiz} setQuiz={setQuiz}/>
                             </div>
                         </div>
 

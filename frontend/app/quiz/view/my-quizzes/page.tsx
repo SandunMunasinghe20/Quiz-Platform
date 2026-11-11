@@ -94,8 +94,7 @@ export default function QuizzesPage() {
 
     const handleDeleteQuiz = async (id: number | string, e: React.MouseEvent) => {
         e.stopPropagation();
-        if (!confirm("Are you sure you want to delete this quiz?")) return;
-
+        
         setDeletingId(id);
         const token = localStorage.getItem("token");
         const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${id}`;
