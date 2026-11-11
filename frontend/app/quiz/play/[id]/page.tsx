@@ -6,6 +6,7 @@ import {useParams, useRouter} from "next/navigation";
 import Image from "next/image";
 import Navbar from "@/app/components/navbar";
 import QuizOption from "@/app/components/quiz-option-card/quiz-option-card";
+import Link from "next/link";
 
 interface AnswerOption {
     id: number;
@@ -24,6 +25,7 @@ interface Quiz {
     description?: string;
     isPublic?: boolean;
     timeLimit: number;
+    attemptsRemaining: number;
     questions: Question[];
 }
 
@@ -49,6 +51,9 @@ function QuizPlayContent() {
     selectedAnswersRef.current = selectedAnswers;
 
     const handleSubmit = useCallback(async (finalAnswers: Record<number, number>) => {
+        if (quiz?.attemptsRemaining == 0)
+            return;
+
         if (timerRef.current) clearInterval(timerRef.current);
         setIsSubmitting(true);
         const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -131,8 +136,9 @@ function QuizPlayContent() {
         fetchQuiz();
     }, [quizId, router]);
 
+
     useEffect(() => {
-        if (!quiz || isFinished) return;
+        if (!quiz || isFinished || quiz.attemptsRemaining === 0) return;
 
         if (timerRef.current) clearInterval(timerRef.current);
 
@@ -231,6 +237,35 @@ function QuizPlayContent() {
         );
     }
 
+    if (quiz.attemptsRemaining === 0) {
+        return (
+            <div>
+                <Navbar/>
+                <div className="min-h-screen w-full flex items-center justify-center p-4 bg-[#46178f]">
+
+                    <div
+                        className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl flex flex-col items-center text-center">
+                        <h2 className="text-xl font-bold text-neutral-900 mb-2">
+                            No Attempts Left.
+                        </h2>
+
+                        <p className="text-sm text-neutral-500 mb-6">
+                            You have used all allowed attempts.
+                        </p>
+
+                        <Link
+                            href={`/quiz/view/${quizId}`}
+                            className="w-full p-3 bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-bold rounded-lg transition duration-150 shadow"
+                        >
+                            View Quiz
+                        </Link>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+
     if (isFinished) {
         return (
             <div
@@ -270,6 +305,7 @@ function QuizPlayContent() {
             </div>
         );
     }
+
 
     if (!activeQuestion) return null;
 
@@ -381,7 +417,7 @@ function QuizPlayContent() {
 
                     <button
                         type="button"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || quiz.attemptsRemaining == 0}
                         onClick={handleNextQuestion}
                         className="rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-xs shadow-blue-500/20 transition hover:bg-blue-700 active:scale-95 disabled:opacity-50"
                     >
