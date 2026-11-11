@@ -44,6 +44,8 @@ function QuizPlayContent() {
     const [isFinished, setIsFinished] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [resultMessage, setResultMessage] = useState<string | null>(null);
+    const [errorTitle, setErrorTitle] = useState<string>("");
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const timerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -119,6 +121,8 @@ function QuizPlayContent() {
                 if (!res.ok) {
                     const data = await res.json().catch(() => ({}));
                     toast.error(data.message || "Failed to load quiz");
+                    setErrorMessage(data.message);
+                    setErrorTitle(data.topic);
                     return;
                 }
                 const data: Quiz = await res.json();
@@ -229,11 +233,15 @@ function QuizPlayContent() {
 
     if (!quiz || quiz.questions.length === 0) {
         return (
-            <div
-                className="flex h-screen w-screen flex-col items-center justify-center bg-slate-100 font-sans p-6 text-center">
-                <h2 className="text-2xl font-bold text-slate-800">No questions found</h2>
-                <p className="mt-2 text-sm text-slate-500">This quiz doesn&#39;t have any questions configured yet.</p>
+            <div>
+                <Navbar/>
+                <div
+                    className="flex h-screen w-screen flex-col items-center justify-center bg-slate-100 font-sans p-6 text-center">
+                    <h2 className="text-2xl font-bold text-slate-800">{errorTitle}.</h2>
+                    <p className="mt-2 text-sm text-slate-500">{errorMessage} or does not exist.</p>
+                </div>
             </div>
+
         );
     }
 
