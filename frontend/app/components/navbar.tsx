@@ -3,6 +3,7 @@
 import {useEffect, useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
+import ConfirmDialog from "@/app/components/confirm-dialog/confirm-dialog";
 
 export default function Navbar() {
     const router = useRouter();
@@ -87,31 +88,13 @@ export default function Navbar() {
             </nav>
 
             {showLogoutConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-                    <div
-                        className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full border border-gray-100 text-gray-800">
-                        <h3 className="text-lg font-bold text-gray-900">Confirm Sign Out</h3>
-                        <p className="text-sm text-gray-600 mt-2">
-                            Are you sure you want to log out of QuizApp?
-                        </p>
-                        <div className="flex justify-end gap-3 mt-6">
-                            <button
-                                type="button"
-                                onClick={() => setShowLogoutConfirm(false)}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition cursor-pointer"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmLogout}
-                                className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition cursor-pointer shadow-sm"
-                            >
-                                Log Out
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <ConfirmDialog
+                    title={"Confirm Sign Out"}
+                    message={" Are you sure you want to log out of QuizApp?"}
+                    onCancel={setShowLogoutConfirm}
+                    onConfirm={handleConfirmLogout}
+
+                />
             )}
         </>
     );
