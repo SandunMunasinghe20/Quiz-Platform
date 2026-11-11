@@ -173,7 +173,7 @@ export default function ViewQuizAnalyticsPage() {
     return (
         <div><Navbar/>
             <div className="min-h-screen bg-[#f8fafc] text-slate-900 p-6 md:p-10 font-sans">
-                <div className="max-w-6xl mx-auto space-y-7">
+                <div className="max-w-full mx-auto space-y-7">
 
                     <div
                         className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-200/50 flex flex-col sm:flex-row sm:items-center justify-between gap-5">

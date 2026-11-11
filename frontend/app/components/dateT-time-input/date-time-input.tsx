@@ -47,7 +47,7 @@ export default function ScheduledTimeInput({quiz, setQuiz}: Props) {
             setQuiz((prev) => ({
                 ...prev,
                 scheduledTime: null,
-                isPublic: false,
+                isPublic: true,
             }));
             return;
         }

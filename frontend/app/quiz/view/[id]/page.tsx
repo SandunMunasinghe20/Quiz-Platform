@@ -26,9 +26,11 @@ interface Quiz {
     quizId?: number | string;
     title?: string;
     description?: string;
+    batch: string;
     isPublic: boolean;
     allowAnswerReview: boolean;
     numOfAttemptsAllowed: number;
+    scheduledTime: string;
     score?: number;
     totalQuestions?: number;
     submittedAt?: string;
@@ -176,13 +178,6 @@ function QuizViewerContent() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <Link
-                            href="/quiz/view/my-quizzes"
-                            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
-                        >
-                            Back to List
-                        </Link>
-
                         {role === "teacher" && (
                             <Link
                                 href={`/quiz/edit/${quizId}`}
@@ -200,7 +195,7 @@ function QuizViewerContent() {
                 <main
                     className="flex flex-1 flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
                     <div>
-                        <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                        <div className="flex items-center justify-between text-s font-bold text-slate-500">
                             {quiz.timeLimit && (
                                 <span>Time Limit: {quiz.timeLimit} Seconds</span>
                             )}
@@ -274,10 +269,8 @@ function QuizViewerContent() {
 
                 <aside className="w-full shrink-0 lg:w-72">
                     <div className="sticky top-6 flex flex-col gap-4">
-                        {/* Main Card */}
                         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all">
 
-                            {/* Header */}
                             <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
                                 <h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase">
                                     Questions
@@ -340,9 +333,50 @@ function QuizViewerContent() {
                                     className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs border border-slate-100">
                                     <span className="font-medium text-slate-500">Attempts Allowed</span>
                                     <span className="font-bold text-slate-800">
-                        {quiz.numOfAttemptsAllowed > 0 ? quiz.numOfAttemptsAllowed : 0}
-                    </span>
+                                        {quiz.numOfAttemptsAllowed > 0 ? quiz.numOfAttemptsAllowed : 0}
+                                    </span>
                                 </div>
+                                <div
+                                    className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs border border-slate-100">
+                                    <span className="font-medium text-slate-500">Batch</span>
+                                    <span className="font-bold text-slate-800">
+                                        {quiz.batch.toUpperCase()}
+                                    </span>
+                                </div>
+
+                                {quiz.isPublic &&
+                                    <div
+                                        className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs border border-slate-100">
+                                        <span className="font-medium text-slate-500">Public</span>
+                                        <span className="font-bold text-slate-800">
+                                        {quiz.isPublic ? "True" : "False"}
+                                    </span>
+                                    </div>
+                                }
+
+                                {quiz.scheduledTime && (
+                                    <div className="flex items-center justify-between rounded-lg p-2">
+                                        <span className="text-xs font-medium text-slate-500">Scheduled:</span>
+                                        <div className="flex flex-col text-right">
+                                          <span className="text-xs font-bold text-slate-800">
+                                            {new Date(quiz.scheduledTime).toLocaleDateString("en-US", {
+                                                weekday: "short",
+                                                month: "short",
+                                                day: "numeric",
+                                                year: "numeric",
+                                            })}
+                                          </span>
+                                            <span className="text-xs font-semibold text-slate-500">
+                                            {new Date(quiz.scheduledTime).toLocaleTimeString("en-US", {
+                                                hour: "numeric",
+                                                minute: "2-digit",
+                                                hour12: true,
+                                            })}
+                                          </span>
+                                        </div>
+                                    </div>
+                                )}
+
                             </div>
                         </div>
                     </div>

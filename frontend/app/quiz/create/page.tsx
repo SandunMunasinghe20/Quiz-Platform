@@ -8,7 +8,6 @@ import {useRouter} from "next/navigation";
 import moment from "moment";
 import ScheduledTimeInput from "@/app/components/dateT-time-input/date-time-input";
 
-// todo: need to time check also
 
 interface AnswerOption {
     id?: number;
