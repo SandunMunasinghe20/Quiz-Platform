@@ -78,11 +78,12 @@ export default function EditQuizPage() {
         title: "",
         description: "",
         isPublic: true,
-        batch: "E21",
+        batch: "e21",
         timeLimit: 60,
         allowAnswerReview: true,
         numOfAttemptsAllowed: 1,
-        questions: [createNewQuestion()],
+        scheduledTime: null,
+        questions: [createNewQuestion()]
     });
 
     useEffect(() => {
@@ -123,6 +124,7 @@ export default function EditQuizPage() {
                 const data = await res.json();
                 setQuiz({
                     ...data,
+                    batch: data.batch ? data.batch.toLowerCase() : "e21",
                     numOfAttemptsAllowed: data.numOfAttemptsAllowed || 1,
                     questions: data.questions?.length
                         ? data.questions.map((q: Partial<Question>) => createNewQuestion(q))
@@ -733,12 +735,12 @@ export default function EditQuizPage() {
                                 onChange={(e) => setQuiz({...quiz, batch: e.target.value})}
                                 className="rounded border border-slate-300 p-1 text-sm font-medium focus:border-indigo-600 focus:outline-none"
                             >
-                                <option value="E20">E 20</option>
-                                <option value="E21">E 21</option>
-                                <option value="E22">E 22</option>
-                                <option value="E23">E 23</option>
-                                <option value="E24">E 24</option>
-                                <option value="E25">E 25</option>
+                                <option value="e20">E 20</option>
+                                <option value="e21">E 21</option>
+                                <option value="e22">E 22</option>
+                                <option value="e23">E 23</option>
+                                <option value="e24">E 24</option>
+                                <option value="e25">E 25</option>
                             </select>
                         </div>
 
