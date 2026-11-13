@@ -325,6 +325,17 @@ export default function QuizMakerPage() {
 
             const msg = await response.text();
             toast.success(msg || "Quiz created successfully!");
+            setQuiz({
+                title: "Untitled Quiz",
+                description: "",
+                isPublic: true,
+                batch: "E21",
+                timeLimit: 60,
+                allowAnswerReview: true,
+                questions: [createNewQuestion()],
+                numOfAttemptsAllowed: 1,
+                scheduledTime: null
+            });
         } catch {
             toast.error("Network error while saving quiz.");
         } finally {
@@ -337,6 +348,7 @@ export default function QuizMakerPage() {
             <LoadingSpinner message={"Saving Quiz..."}/>
         );
     }
+    
     return (
         <div>
             <Navbar/>

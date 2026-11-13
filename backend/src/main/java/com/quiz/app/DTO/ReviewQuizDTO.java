@@ -18,6 +18,7 @@ public class ReviewQuizDTO {
     private Long studentId;
     private String title;
     private Integer score;
+    private String batch;
     private Integer totalQuestions;
     private LocalDateTime submittedAt;
     private List<QuestionDTO> questions;

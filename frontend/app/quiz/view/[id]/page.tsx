@@ -45,7 +45,7 @@ function QuizViewerContent() {
     const quizId = params?.id as string;
     const router = useRouter();
 
-    const [quiz, setQuiz] = useState<Quiz | null>(null);
+    const [quiz, setQuiz] = useState<Quiz>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
     const [error, setError] = useState<string>("");
