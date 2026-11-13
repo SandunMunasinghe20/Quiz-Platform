@@ -348,14 +348,18 @@ export default function QuizMakerPage() {
             <LoadingSpinner message={"Saving Quiz..."}/>
         );
     }
-    
+
+
+    if (isGeneratingQuestion) {
+        return (
+            <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
+        );
+    }
+
+
     return (
         <div>
             <Navbar/>
-
-            {isGeneratingQuestion &&
-                <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
-            }
 
             <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-100 font-sans text-slate-800">
                 <header

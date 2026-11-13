@@ -409,6 +409,12 @@ export default function EditQuizPage() {
         );
     }
 
+    if (isGeneratingQuestion) {
+        return (
+            <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
+        );
+    }
+    
     return (
         <div>
             <Navbar/>
