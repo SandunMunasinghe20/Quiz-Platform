@@ -7,6 +7,7 @@ import Link from "next/link";
 import Navbar from "@/app/components/navbar";
 import Image from "next/image";
 import QuizOption from "@/app/components/quiz-option-card/quiz-option-card";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 interface AnswerOption {
     id: number;
@@ -76,7 +77,7 @@ function QuizViewerContent() {
         if (!quizId) return;
 
         const fetchQuiz = async () => {
-            setIsLoading(true);
+
             const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
             const backendUrl =
@@ -85,6 +86,7 @@ function QuizViewerContent() {
                     : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/review/${quizId}`;
 
             try {
+                setIsLoading(true);
                 const res = await fetch(backendUrl, {
                     method: "GET",
                     headers: {
@@ -121,13 +123,7 @@ function QuizViewerContent() {
 
     if (isLoading) {
         return (
-            <div className="flex h-screen w-screen items-center justify-center bg-slate-900 text-white font-sans">
-                <div className="flex flex-col items-center gap-3">
-                    <div
-                        className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"/>
-                    <p className="text-sm font-semibold tracking-wide text-slate-300">Loading quiz preview...</p>
-                </div>
-            </div>
+            <LoadingSpinner message={"Loading quiz preview..."}/>
         );
     }
 

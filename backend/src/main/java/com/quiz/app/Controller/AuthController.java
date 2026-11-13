@@ -25,7 +25,6 @@ public class AuthController {
     @GetMapping("/verify-email")
     public ResponseEntity<String> verifyEmail(@RequestParam("token") String token) {
         boolean verified = authService.verifyEmail(token);
-        System.out.println("Verified is: " + verified);
         if (verified) {
             return ResponseEntity.ok("Email verified successfully! You can now log in.");
         } else {

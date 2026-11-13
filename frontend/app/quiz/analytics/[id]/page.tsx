@@ -1,11 +1,12 @@
 "use client";
 
-import {useEffect, useMemo, useState} from "react";
+import React, {useEffect, useMemo, useState} from "react";
 import {useParams, useRouter} from "next/navigation";
 import {toast} from "sonner";
 import {Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,} from "recharts";
 import Navbar from "@/app/components/navbar";
 import StatCard from "@/app/components/stat-card/stat-card";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 export interface QuizMark {
     email: string;
@@ -161,14 +162,10 @@ export default function ViewQuizAnalyticsPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center text-slate-500 text-sm">
-                <div className="flex items-center gap-2.5">
-                    <div className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping"/>
-                    <span className="font-medium text-slate-600">Loading analytics...</span>
-                </div>
-            </div>
+            <LoadingSpinner message={"Loading analytics..."} subMessage={"Please wait a moment..."}/>
         );
     }
+
 
     return (
         <div><Navbar/>
