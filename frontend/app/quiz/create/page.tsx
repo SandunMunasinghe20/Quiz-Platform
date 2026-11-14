@@ -83,7 +83,8 @@ export default function QuizMakerPage() {
     const [isGeneratingQuestion, setIsGeneratingQuestion] = useState<boolean>(false);
     const [token, setToken] = useState<string | null>(null);
     const [topic, setTopic] = useState<string | null>(null);
-    const currentQ = quiz.questions[activeIdx];
+
+    const currentQ = quiz.questions[activeIdx] ?? quiz.questions[0];
 
     const previewUrl = useMemo(() => {
         if (!currentQ?.imageData) return null;
@@ -210,11 +211,12 @@ export default function QuizMakerPage() {
     };
 
     const handleAddQuestion = () => {
+        const nextIdx = quiz.questions.length;
         setQuiz((prev) => ({
             ...prev,
             questions: [...prev.questions, createNewQuestion()],
         }));
-        setActiveIdx(quiz.questions.length);
+        setActiveIdx(nextIdx);
     };
 
     const handleDuplicate = (idx: number, e: React.MouseEvent) => {
@@ -586,7 +588,6 @@ export default function QuizMakerPage() {
                                                 : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50 shadow-sm"
                                         }`}
                                     >
-                                        {/* Option Label Badge (A, B, C, D) */}
                                         <span
                                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
                                                 opt.isCorrect

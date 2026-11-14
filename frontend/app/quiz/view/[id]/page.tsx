@@ -36,7 +36,7 @@ interface Quiz {
     totalQuestions?: number;
     submittedAt?: string;
     timeLimit: number;
-    submittedAnswers?: Record<string | number, number>;
+    submittedAnswers?: Record<string | number, number[]>;
     questions: Question[];
 }
 
@@ -146,7 +146,7 @@ function QuizViewerContent() {
     }
 
     const activeQuestion = quiz.questions[currentIdx];
-    const userSelectedOptionId = quiz.submittedAnswers?.[activeQuestion.id];
+    const userSelectedOptionIds = quiz.submittedAnswers?.[activeQuestion.id] ?? []
 
     return (
         <div className="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900">
@@ -221,8 +221,7 @@ function QuizViewerContent() {
                             {(activeQuestion.options ?? []).map((opt, optIdx) => {
                                 const optionLabel = String.fromCharCode(65 + optIdx);
                                 const isCorrect = Boolean(opt.isCorrect);
-                                const isStudentChoice = userSelectedOptionId === opt.id;
-
+                                const isStudentChoice = userSelectedOptionIds.includes(opt.id);
                                 return (
                                     <QuizOption
                                         key={opt.id ?? optIdx}
@@ -280,9 +279,16 @@ function QuizViewerContent() {
                             <div
                                 className="grid max-h-[55vh] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-6 lg:grid-cols-4">
                                 {quiz.questions.map((q, idx) => {
-                                    const selectedOpt = quiz.submittedAnswers?.[q.id];
-                                    const correctOpt = q.options?.find((o) => o.isCorrect)?.id;
-                                    const isAnswerCorrect = selectedOpt !== undefined && selectedOpt === correctOpt;
+                                    const selectedOpts = quiz.submittedAnswers?.[q.id] ?? [];
+                                    const correctOpts = (q.options ?? [])
+                                        .filter((o) => o.isCorrect)
+                                        .map((o) => o.id);
+
+                                    const isAnswerCorrect =
+                                        correctOpts.length > 0 &&
+                                        selectedOpts.length === correctOpts.length &&
+                                        correctOpts.every((id) => selectedOpts.includes(id));
+
                                     const isActive = currentIdx === idx;
 
                                     return (

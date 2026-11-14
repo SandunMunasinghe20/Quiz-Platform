@@ -23,6 +23,9 @@ export default function QuizOption({
                                    }: QuizOptionProps) {
     const getContainerStyles = () => {
         if (showResult) {
+            if (isCorrect && isSelected) {
+                return "border-emerald-600 bg-emerald-50/70 text-emerald-950 ring-1 ring-emerald-600 shadow-sm";
+            }
             if (isCorrect) {
                 return "border-emerald-500 bg-emerald-50/40 text-emerald-950 shadow-sm";
             }
@@ -58,7 +61,7 @@ export default function QuizOption({
             type="button"
             onClick={onClick}
             disabled={disabled || showResult}
-            className={`group relative flex w-full items-center justify-between rounded-xl border p-4 text-left transition-all duration-150 ${getContainerStyles()} ${
+            className={`group relative flex w-full items-center justify-between gap-3 rounded-xl border p-4 text-left transition-all duration-150 ${getContainerStyles()} ${
                 disabled || showResult ? "cursor-default" : "cursor-pointer"
             }`}
         >
@@ -66,42 +69,61 @@ export default function QuizOption({
                 <span
                     className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${getBadgeStyles()}`}
                 >
-          {label}
-        </span>
+                    {label}
+                </span>
 
                 <span className="text-sm font-semibold tracking-tight">{text}</span>
             </div>
 
-            {showResult && isCorrect && (
+            {showResult && isCorrect && isSelected && (
                 <span
-                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-          <svg
-              className="h-3.5 w-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="3"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
-          </svg>
-          Correct Answer
-        </span>
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-semibold text-white shadow-2xs"
+                >
+                    <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                    >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Your Answer
+                </span>
+            )}
+
+            {showResult && isCorrect && !isSelected && (
+                <span
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-xs font-semibold text-emerald-800"
+                >
+                    <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                    >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Correct Answer
+                </span>
             )}
 
             {showResult && isSelected && !isCorrect && (
                 <span
-                    className="inline-flex items-center gap-1.5 rounded-full bg-rose-100/80 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
-          <svg
-              className="h-3.5 w-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="3"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-          Your Answer
-        </span>
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-rose-100/80 px-2.5 py-0.5 text-xs font-semibold text-rose-700"
+                >
+                    <svg
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                    >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                    Your Answer
+                </span>
             )}
         </button>
     );

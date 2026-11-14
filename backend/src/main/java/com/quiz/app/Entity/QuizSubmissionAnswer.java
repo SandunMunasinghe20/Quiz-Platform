@@ -2,6 +2,8 @@ package com.quiz.app.Entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Getter
@@ -23,7 +25,8 @@ public class QuizSubmissionAnswer {
     @Column(name = "question_id", nullable = false)
     private Long questionId;
 
-    @Column(name = "selected_option_id")
-    private Long selectedOptionId;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "selected_option_ids", columnDefinition = "json")
+    private Long[] selectedOptionIds;
 
 }

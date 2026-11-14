@@ -22,5 +22,5 @@ public class ReviewQuizDTO {
     private Integer totalQuestions;
     private LocalDateTime submittedAt;
     private List<QuestionDTO> questions;
-    private Map<Long, Long> submittedAnswers;
+    private Map<Long, Long[]> submittedAnswers;
 }
