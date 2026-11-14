@@ -123,8 +123,7 @@ public class QuizServiceImpl implements QuizService {
         Quiz quiz = quizRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Quiz Does Not Exist"));
 
         if (Boolean.FALSE.equals(quiz.getIsPublic()))
-            throw new ResourceNotFoundException("Quiz is not public");
-
+            throw new ResourceNotFoundException("Quiz is not public.");
 
         checkStudentAccess(quiz.getBatch(), Long.valueOf(authentication.getName()));
 
@@ -147,33 +146,42 @@ public class QuizServiceImpl implements QuizService {
         if (quiz.getNumOfAttemptsAllowed() <= attemptsUsed)
             throw new ForbiddenException("You have used your all attempts.");
 
-        Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
+        Map<Long, Long[]> userAnswers = submitQuizDTO.getSelectedAnswers();
 
         if (userAnswers == null)
             throw new IllegalArgumentException("Selected Answers Empty.");
 
-        int score = 0;
+        double score = 0.0;
         List<Question> questions = quiz.getQuestions();
         if (questions == null || questions.isEmpty())
             throw new IllegalStateException("Quiz contains no questions.");
 
 
         for (Question question : questions) {
-            Long selectedOptionId = userAnswers.get(question.getId());
+            Long[] selectedOptionIds = userAnswers.get(question.getId());
 
-            if (selectedOptionId == null)
+            if (selectedOptionIds == null || selectedOptionIds.length == 0)
                 continue;
 
-            List<QuestionOption> questionOptionList = question.getOptions();
+            Set<Long> correctOptionIds = question.getOptions().stream()
+                    .filter(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
+                    .map(QuestionOption::getId)
+                    .collect(Collectors.toSet());
 
-            boolean isCorrect = questionOptionList.stream()
-                    .filter(opt -> opt.getId().equals(selectedOptionId))
-                    .findFirst()
-                    .map(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
-                    .orElse(false);
+            Set<Long> submittedOptionIds = new HashSet<>(Arrays.asList(selectedOptionIds));
 
-            if (isCorrect) {
-                score++;
+            if (correctOptionIds.isEmpty())
+                throw new IllegalArgumentException("No Correct Answers Found for this Quiz.");
+
+            if (correctOptionIds.size() == 1) {
+                if (correctOptionIds.equals(submittedOptionIds))
+                    score++;
+            } else {
+                for (Long selectedId : selectedOptionIds) {
+                    if (correctOptionIds.contains(selectedId)) {
+                        score += (1.0 / correctOptionIds.size());
+                    }
+                }
             }
 
         }
@@ -197,7 +205,7 @@ public class QuizServiceImpl implements QuizService {
                         QuizSubmissionAnswer.builder()
                                 .quizMarks(quizMarks)
                                 .questionId(entry.getKey())
-                                .selectedOptionId(entry.getValue())
+                                .selectedOptionIds(entry.getValue())
                                 .build())
                 .toList();
 
@@ -249,10 +257,10 @@ public class QuizServiceImpl implements QuizService {
         QuizMarks quizMarks = quizMarksRepository.findFirstByQuizIdAndUserIdOrderByScoreDesc(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
                 new ResourceNotFoundException("Quiz Not Found."));
 
-        Map<Long, Long> answersMap = quizMarks.getAnswers().stream()
+        Map<Long, Long[]> answersMap = quizMarks.getAnswers().stream()
                 .collect(Collectors.toMap(
                         QuizSubmissionAnswer::getQuestionId,
-                        ans -> ans.getSelectedOptionId() != null ? ans.getSelectedOptionId() : -1L,
+                        ans -> ans.getSelectedOptionIds() != null ? ans.getSelectedOptionIds() : new Long[0],
                         (existing, replacement) -> existing
                 ));
 
@@ -280,6 +288,7 @@ public class QuizServiceImpl implements QuizService {
                 .quizId(quizMarks.getQuiz().getId())
                 .title(quizMarks.getQuiz().getTitle())
                 .score(quizMarks.getScore())
+                .batch(quiz.getBatch())
                 .totalQuestions(quizMarks.getTotalQuestions())
                 .submittedAt(quizMarks.getSubmittedAt())
                 .submittedAnswers(answersMap)
@@ -302,6 +311,7 @@ public class QuizServiceImpl implements QuizService {
                     .id(quiz.getId())
                     .title(quiz.getTitle())
                     .score(highestScore)
+                    .batch(quiz.getBatch())
                     .isPublic(quiz.getIsPublic())
                     .allowAnswerReview(quiz.getAllowAnswerReview())
                     .attemptsRemaining(Math.max(0, quiz.getNumOfAttemptsAllowed() - attemptsUsed))
