@@ -148,7 +148,7 @@ public class QuizServiceImpl implements QuizService {
         if (userAnswers == null)
             throw new IllegalArgumentException("Selected Answers Empty.");
 
-        int score = 0;
+        double score = 0.0;
         List<Question> questions = quiz.getQuestions();
         if (questions == null || questions.isEmpty())
             throw new IllegalStateException("Quiz contains no questions.");
@@ -167,9 +167,21 @@ public class QuizServiceImpl implements QuizService {
 
             Set<Long> submittedOptionIds = new HashSet<>(Arrays.asList(selectedOptionIds));
 
-            if (!correctOptionIds.isEmpty() && correctOptionIds.equals(submittedOptionIds)) {
-                score++;
+            if (correctOptionIds.isEmpty())
+                throw new IllegalArgumentException("No Correct Answers found for this question.");
+
+            if (correctOptionIds.size() == 1) {
+                if (correctOptionIds.equals(submittedOptionIds))
+                    score++;
+
+            } else {
+                for (Long selectedId : selectedOptionIds) {
+                    if (correctOptionIds.contains(selectedId))
+                        score += (1.0 / correctOptionIds.size());
+
+                }
             }
+
 
         }
 
