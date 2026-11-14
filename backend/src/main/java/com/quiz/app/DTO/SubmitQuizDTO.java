@@ -9,6 +9,6 @@ import java.util.Map;
 @Setter
 public class SubmitQuizDTO {
 
-    private Map<Long, Long> selectedAnswers;
+    private Map<Long, Long[]> selectedAnswers;
 
 }
