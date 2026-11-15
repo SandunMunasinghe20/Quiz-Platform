@@ -18,6 +18,7 @@ interface Question {
     id: number;
     questionText: string;
     imageData: File | null;
+    answerCount: number;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
@@ -164,15 +165,28 @@ function QuizPlayContent() {
     }, [quiz, isFinished, handleTimeExpiry]);
 
     const activeQuestion: Question | undefined = quiz?.questions[currentIdx];
-
+    
     const handleSelectOption = (optionId: number) => {
         if (timeLeft === 0 || !activeQuestion) return;
 
+        const maxAllowed = activeQuestion.answerCount || 1;
+
         setSelectedAnswers((prev) => {
             const currentSelected = prev[activeQuestion.id] ?? [];
-            const updatedSelected = currentSelected.includes(optionId)
-                ? currentSelected.filter((id) => id !== optionId)
-                : [...currentSelected, optionId];
+            const isAlreadySelected = currentSelected.includes(optionId);
+
+            let updatedSelected: number[];
+
+            if (isAlreadySelected) {
+                updatedSelected = currentSelected.filter((id) => id !== optionId);
+            } else if (maxAllowed === 1) {
+                updatedSelected = [optionId];
+            } else if (currentSelected.length < maxAllowed) {
+                updatedSelected = [...currentSelected, optionId];
+            } else {
+                toast.info(`You can only select up to ${maxAllowed} answers.`);
+                return prev;
+            }
 
             if (updatedSelected.length === 0) {
                 const {[activeQuestion.id]: _, ...rest} = prev;

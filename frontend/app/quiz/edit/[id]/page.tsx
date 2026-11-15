@@ -20,6 +20,7 @@ interface Question {
     points: number;
     imageData?: File | null;
     imageUrl?: string | null;
+    answerCount: number;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
@@ -36,7 +37,6 @@ interface Quiz {
     questions: Question[];
 }
 
-//todo: only allow scheduked time or ispubllick
 type QuizVisibilityProps =
     | {
     isPublic?: boolean;
@@ -60,6 +60,7 @@ const createNewQuestion = (data?: Partial<Question>): Question => ({
     imageData: null,
     imageUrl: data?.imageUrl || null,
     points: data?.points ?? 1000,
+    answerCount: data?.answerCount ?? 0,
     options: (data?.options && data.options.length === 4
         ? data.options.map((opt) => ({
             id: opt.id,
@@ -284,7 +285,10 @@ export default function EditQuizPage() {
             const qs = [...prev.questions];
             const opts = [...qs[activeIdx].options] as Question["options"];
             opts[optIdx] = {...opts[optIdx], isCorrect: !opts[optIdx].isCorrect};
-            qs[activeIdx] = {...qs[activeIdx], options: opts};
+
+            const correctCount = opts.filter((o) => o.isCorrect).length;
+
+            qs[activeIdx] = {...qs[activeIdx], options: opts, answerCount: correctCount};
             return {...prev, questions: qs};
         });
     };
@@ -358,6 +362,7 @@ export default function EditQuizPage() {
                     id: q.id,
                     questionText: q.questionText,
                     points: q.points,
+                    answerCount: q.options.filter((o) => o.isCorrect).length,
                     imageData: q.imageData ? await fileToByteArray(q.imageData) : null,
                     imageUrl: q.imageUrl || null,
                     options: q.options,
@@ -414,7 +419,7 @@ export default function EditQuizPage() {
             <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
         );
     }
-    
+
     return (
         <div>
             <Navbar/>
