@@ -368,6 +368,7 @@ public class QuizServiceImpl implements QuizService {
                         .questionText(qDto.getQuestionText())
                         .imageData(qDto.getImageData())
                         .orderIndex(i)
+                        .answerCount(qDto.getAnswerCount())
                         .options(new ArrayList<>())
                         .build();
 
@@ -403,6 +404,7 @@ public class QuizServiceImpl implements QuizService {
                                  .questionText(question.getQuestionText())
                                  .imageData(question.getImageData())
                                  .orderIndex(question.getOrderIndex())
+                                 .answerCount(question.getAnswerCount())
                                  .options(question.getOptions() == null ? List.of() :
                                          question.getOptions().stream()
                                          .filter(Objects::nonNull)
@@ -441,6 +443,7 @@ public class QuizServiceImpl implements QuizService {
                                  .questionText(question.getQuestionText())
                                  .imageData(question.getImageData())
                                  .orderIndex(question.getOrderIndex())
+                                 .answerCount(question.getAnswerCount())
                                  .options(question.getOptions() == null ? List.of() :
                                          question.getOptions().stream()
                                          .filter(Objects::nonNull)
