@@ -7,6 +7,7 @@ import Link from "next/link";
 import Navbar from "@/app/components/navbar";
 import Image from "next/image";
 import QuizOption from "@/app/components/quiz-option-card/quiz-option-card";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 interface AnswerOption {
     id: number;
@@ -35,7 +36,7 @@ interface Quiz {
     totalQuestions?: number;
     submittedAt?: string;
     timeLimit: number;
-    submittedAnswers?: Record<string | number, number>;
+    submittedAnswers?: Record<string | number, number[]>;
     questions: Question[];
 }
 
@@ -44,7 +45,7 @@ function QuizViewerContent() {
     const quizId = params?.id as string;
     const router = useRouter();
 
-    const [quiz, setQuiz] = useState<Quiz | null>(null);
+    const [quiz, setQuiz] = useState<Quiz>();
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
     const [error, setError] = useState<string>("");
@@ -76,7 +77,7 @@ function QuizViewerContent() {
         if (!quizId) return;
 
         const fetchQuiz = async () => {
-            setIsLoading(true);
+
             const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
 
             const backendUrl =
@@ -85,6 +86,7 @@ function QuizViewerContent() {
                     : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/review/${quizId}`;
 
             try {
+                setIsLoading(true);
                 const res = await fetch(backendUrl, {
                     method: "GET",
                     headers: {
@@ -121,13 +123,7 @@ function QuizViewerContent() {
 
     if (isLoading) {
         return (
-            <div className="flex h-screen w-screen items-center justify-center bg-slate-900 text-white font-sans">
-                <div className="flex flex-col items-center gap-3">
-                    <div
-                        className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"/>
-                    <p className="text-sm font-semibold tracking-wide text-slate-300">Loading quiz preview...</p>
-                </div>
-            </div>
+            <LoadingSpinner message={"Loading quiz preview..."}/>
         );
     }
 
@@ -150,7 +146,7 @@ function QuizViewerContent() {
     }
 
     const activeQuestion = quiz.questions[currentIdx];
-    const userSelectedOptionId = quiz.submittedAnswers?.[activeQuestion.id];
+    const userSelectedOptionIds = quiz.submittedAnswers?.[activeQuestion.id] ?? []
 
     return (
         <div className="flex min-h-screen flex-col bg-slate-100 font-sans text-slate-900">
@@ -225,8 +221,7 @@ function QuizViewerContent() {
                             {(activeQuestion.options ?? []).map((opt, optIdx) => {
                                 const optionLabel = String.fromCharCode(65 + optIdx);
                                 const isCorrect = Boolean(opt.isCorrect);
-                                const isStudentChoice = userSelectedOptionId === opt.id;
-
+                                const isStudentChoice = userSelectedOptionIds.includes(opt.id);
                                 return (
                                     <QuizOption
                                         key={opt.id ?? optIdx}
@@ -284,9 +279,16 @@ function QuizViewerContent() {
                             <div
                                 className="grid max-h-[55vh] grid-cols-4 gap-2 overflow-y-auto pr-1 sm:grid-cols-6 lg:grid-cols-4">
                                 {quiz.questions.map((q, idx) => {
-                                    const selectedOpt = quiz.submittedAnswers?.[q.id];
-                                    const correctOpt = q.options?.find((o) => o.isCorrect)?.id;
-                                    const isAnswerCorrect = selectedOpt !== undefined && selectedOpt === correctOpt;
+                                    const selectedOpts = quiz.submittedAnswers?.[q.id] ?? [];
+                                    const correctOpts = (q.options ?? [])
+                                        .filter((o) => o.isCorrect)
+                                        .map((o) => o.id);
+
+                                    const isAnswerCorrect =
+                                        correctOpts.length > 0 &&
+                                        selectedOpts.length === correctOpts.length &&
+                                        correctOpts.every((id) => selectedOpts.includes(id));
+
                                     const isActive = currentIdx === idx;
 
                                     return (

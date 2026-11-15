@@ -146,29 +146,30 @@ public class QuizServiceImpl implements QuizService {
         if (quiz.getNumOfAttemptsAllowed() <= attemptsUsed)
             throw new ForbiddenException("You have used your all attempts.");
 
-        Map<Long, Long[]> userAnswers = submitQuizDTO.getSelectedAnswers();
+        Map<Long, Long> userAnswers = submitQuizDTO.getSelectedAnswers();
 
         if (userAnswers == null)
             throw new IllegalArgumentException("Selected Answers Empty.");
 
-        double score = 0.0;
+        int score = 0;
         List<Question> questions = quiz.getQuestions();
         if (questions == null || questions.isEmpty())
             throw new IllegalStateException("Quiz contains no questions.");
 
 
         for (Question question : questions) {
-            Long[] selectedOptionIds = userAnswers.get(question.getId());
+            Long selectedOptionId = userAnswers.get(question.getId());
 
-            if (selectedOptionIds == null || selectedOptionIds.length == 0)
+            if (selectedOptionId == null)
                 continue;
 
-            Set<Long> correctOptionIds = question.getOptions().stream()
-                    .filter(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
-                    .map(QuestionOption::getId)
-                    .collect(Collectors.toSet());
+            List<QuestionOption> questionOptionList = question.getOptions();
 
-            Set<Long> submittedOptionIds = new HashSet<>(Arrays.asList(selectedOptionIds));
+            boolean isCorrect = questionOptionList.stream()
+                    .filter(opt -> opt.getId().equals(selectedOptionId))
+                    .findFirst()
+                    .map(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))
+                    .orElse(false);
 
             if (correctOptionIds.isEmpty())
                 throw new IllegalArgumentException("No Correct Answers Found for this Quiz.");
@@ -205,7 +206,7 @@ public class QuizServiceImpl implements QuizService {
                         QuizSubmissionAnswer.builder()
                                 .quizMarks(quizMarks)
                                 .questionId(entry.getKey())
-                                .selectedOptionIds(entry.getValue())
+                                .selectedOptionId(entry.getValue())
                                 .build())
                 .toList();
 
@@ -257,10 +258,10 @@ public class QuizServiceImpl implements QuizService {
         QuizMarks quizMarks = quizMarksRepository.findFirstByQuizIdAndUserIdOrderByScoreDesc(id, Long.valueOf(authentication.getName())).orElseThrow(() ->
                 new ResourceNotFoundException("Quiz Not Found."));
 
-        Map<Long, Long[]> answersMap = quizMarks.getAnswers().stream()
+        Map<Long, Long> answersMap = quizMarks.getAnswers().stream()
                 .collect(Collectors.toMap(
                         QuizSubmissionAnswer::getQuestionId,
-                        ans -> ans.getSelectedOptionIds() != null ? ans.getSelectedOptionIds() : new Long[0],
+                        ans -> ans.getSelectedOptionId() != null ? ans.getSelectedOptionId() : -1L,
                         (existing, replacement) -> existing
                 ));
 
@@ -288,7 +289,6 @@ public class QuizServiceImpl implements QuizService {
                 .quizId(quizMarks.getQuiz().getId())
                 .title(quizMarks.getQuiz().getTitle())
                 .score(quizMarks.getScore())
-                .batch(quiz.getBatch())
                 .totalQuestions(quizMarks.getTotalQuestions())
                 .submittedAt(quizMarks.getSubmittedAt())
                 .submittedAnswers(answersMap)
@@ -311,7 +311,6 @@ public class QuizServiceImpl implements QuizService {
                     .id(quiz.getId())
                     .title(quiz.getTitle())
                     .score(highestScore)
-                    .batch(quiz.getBatch())
                     .isPublic(quiz.getIsPublic())
                     .allowAnswerReview(quiz.getAllowAnswerReview())
                     .attemptsRemaining(Math.max(0, quiz.getNumOfAttemptsAllowed() - attemptsUsed))

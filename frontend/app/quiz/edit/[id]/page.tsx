@@ -6,6 +6,7 @@ import Navbar from "@/app/components/navbar";
 import {FileUploader} from "react-drag-drop-files";
 import {useParams, useRouter} from "next/navigation";
 import ScheduledTimeInput from "@/app/components/dateT-time-input/date-time-input";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 interface AnswerOption {
     id?: number;
@@ -85,6 +86,7 @@ export default function EditQuizPage() {
     const [isSaving, setIsSaving] = useState<boolean>(false);
     const [activeIdx, setActiveIdx] = useState<number>(0);
     const [topic, setTopic] = useState<string | null>(null);
+    const [isGeneratingQuestion, setIsGeneratingQuestion] = useState<boolean>(false);
 
     const [quiz, setQuiz] = useState<Quiz>({
         title: "",
@@ -183,6 +185,7 @@ export default function EditQuizPage() {
         }
 
         try {
+            setIsGeneratingQuestion(true);
             const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/groq/ai/${topic}`, {
                 method: "GET",
                 headers: {
@@ -224,6 +227,8 @@ export default function EditQuizPage() {
         } catch (err) {
             console.error(err);
             toast.error("An error occurred while generating the question.");
+        } finally {
+            setIsGeneratingQuestion(false);
         }
     };
 
@@ -397,20 +402,25 @@ export default function EditQuizPage() {
         }
     };
 
+
     if (isLoading) {
         return (
-            <div className="flex h-screen w-screen items-center justify-center bg-slate-100 font-sans">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"/>
-                    <span className="text-sm font-semibold text-slate-500">Loading Quiz...</span>
-                </div>
-            </div>
+            <LoadingSpinner message={"Loading Quiz..."} subMessage={"Please wait a moment..."}/>
         );
     }
 
+    if (isGeneratingQuestion) {
+        return (
+            <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
+        );
+    }
+    
     return (
         <div>
             <Navbar/>
+            {isGeneratingQuestion &&
+                <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
+            }
             <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-100 font-sans text-slate-800">
                 <header
                     className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">

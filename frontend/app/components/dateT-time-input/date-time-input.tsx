@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React, {useEffect, useState} from "react";
 
 const getMinDateTime = (): string => {
     const now = new Date();
@@ -38,7 +38,12 @@ interface Props {
 
 export default function ScheduledTimeInput({quiz, setQuiz}: Props) {
     const [timeError, setTimeError] = useState<string>("");
+    const [minDateTime, setMinDateTime] = useState<string>("");
 
+    useEffect(() => {
+        setMinDateTime(getMinDateTime());
+    }, []);
+    
     const handleDateTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value;
 

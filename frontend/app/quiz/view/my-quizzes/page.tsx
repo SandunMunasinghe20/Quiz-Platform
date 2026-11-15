@@ -1,11 +1,12 @@
 "use client";
 
-import {useEffect, useState} from "react";
+import React, {useEffect, useState} from "react";
 import {toast} from "sonner";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/app/components/navbar";
 import QuizCard from "@/app/components/quiz-card/quiz-card";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 interface SpringPage<T> {
     content: T[];
@@ -32,6 +33,7 @@ export default function QuizzesPage() {
 
     const [isLoading, setIsLoading] = useState(true);
     const [deletingId, setDeletingId] = useState<number | string | null>(null);
+    const [isDeleting, setIsDeleting] = useState<boolean>(false);
     const router = useRouter();
 
     const [role, setRole] = useState<string | null>(null);
@@ -48,7 +50,6 @@ export default function QuizzesPage() {
         }
 
         const fetchQuizzes = async (page: number) => {
-            setIsLoading(true);
 
             const backendUrl =
                 storedRole === "teacher"
@@ -56,6 +57,7 @@ export default function QuizzesPage() {
                     : `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/review/all/${page}`;
 
             try {
+                setIsLoading(true);
                 const res = await fetch(backendUrl, {
                     method: "GET",
                     headers: {
@@ -94,12 +96,13 @@ export default function QuizzesPage() {
 
     const handleDeleteQuiz = async (id: number | string, e: React.MouseEvent) => {
         e.stopPropagation();
-        
+
         setDeletingId(id);
         const token = localStorage.getItem("token");
         const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/${id}`;
 
         try {
+            setIsDeleting(true);
             const res = await fetch(backendUrl, {
                 method: "DELETE",
                 headers: {
@@ -124,8 +127,21 @@ export default function QuizzesPage() {
             toast.error("Error occurred while deleting quiz");
         } finally {
             setDeletingId(null);
+            setIsDeleting(false);
         }
     };
+
+    if (isLoading) {
+        return (
+            <LoadingSpinner message={"Loading Quizzes..."}/>
+        );
+    }
+
+    if (isDeleting) {
+        return (
+            <LoadingSpinner message={"Deleting Quiz..."}/>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-slate-50 font-sans text-slate-900">

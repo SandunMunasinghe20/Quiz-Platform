@@ -7,6 +7,7 @@ import Image from "next/image";
 import Navbar from "@/app/components/navbar";
 import QuizOption from "@/app/components/quiz-option-card/quiz-option-card";
 import Link from "next/link";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 interface AnswerOption {
     id: number;
@@ -37,7 +38,7 @@ function QuizPlayContent() {
     const [quiz, setQuiz] = useState<Quiz | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
-    const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+    const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number[]>>({});
 
     const [timeLeft, setTimeLeft] = useState<number>(0);
 
@@ -49,10 +50,10 @@ function QuizPlayContent() {
 
     const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-    const selectedAnswersRef = useRef<Record<number, number>>({});
+    const selectedAnswersRef = useRef<Record<number, number[]>>({});
     selectedAnswersRef.current = selectedAnswers;
 
-    const handleSubmit = useCallback(async (finalAnswers: Record<number, number>) => {
+    const handleSubmit = useCallback(async (finalAnswers: Record<number, number[]>) => {
         if (quiz?.attemptsRemaining == 0)
             return;
 
@@ -164,15 +165,25 @@ function QuizPlayContent() {
 
     const activeQuestion: Question | undefined = quiz?.questions[currentIdx];
 
-    const hasAnsweredCurrent = Boolean(activeQuestion && selectedAnswers[activeQuestion.id] !== undefined);
-
     const handleSelectOption = (optionId: number) => {
         if (timeLeft === 0 || !activeQuestion) return;
 
-        setSelectedAnswers((prev) => ({
-            ...prev,
-            [activeQuestion.id]: optionId,
-        }));
+        setSelectedAnswers((prev) => {
+            const currentSelected = prev[activeQuestion.id] ?? [];
+            const updatedSelected = currentSelected.includes(optionId)
+                ? currentSelected.filter((id) => id !== optionId)
+                : [...currentSelected, optionId];
+
+            if (updatedSelected.length === 0) {
+                const {[activeQuestion.id]: _, ...rest} = prev;
+                return rest;
+            }
+
+            return {
+                ...prev,
+                [activeQuestion.id]: updatedSelected,
+            };
+        });
     };
 
     const handleNextQuestion = () => {
@@ -221,13 +232,7 @@ function QuizPlayContent() {
 
     if (isLoading) {
         return (
-            <div className="flex h-screen w-screen items-center justify-center bg-slate-900 text-white font-sans">
-                <div className="flex flex-col items-center gap-3">
-                    <div
-                        className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent"/>
-                    <p className="text-sm font-semibold tracking-wide text-slate-300">Loading quiz...</p>
-                </div>
-            </div>
+            <LoadingSpinner message={"Loading quiz.."}/>
         );
     }
 
@@ -238,7 +243,7 @@ function QuizPlayContent() {
                 <div
                     className="flex h-screen w-screen flex-col items-center justify-center bg-slate-100 font-sans p-6 text-center">
                     <h2 className="text-2xl font-bold text-slate-800">{errorTitle}.</h2>
-                    <p className="mt-2 text-sm text-slate-500">{errorMessage} or does not exist.</p>
+                    <p className="mt-2 text-sm text-slate-500">{errorMessage}.</p>
                 </div>
             </div>
 
@@ -396,7 +401,7 @@ function QuizPlayContent() {
                     <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {activeQuestion.options.map((opt, optIdx) => {
                             const optionLabel = String.fromCharCode(65 + optIdx);
-                            const isSelected = selectedAnswers[activeQuestion.id] === opt.id;
+                            const isSelected = selectedAnswers[activeQuestion.id]?.includes(opt.id) ?? false;
 
                             return (
                                 <QuizOption

@@ -7,6 +7,7 @@ import {FileUploader} from "react-drag-drop-files";
 import {useRouter} from "next/navigation";
 import moment from "moment";
 import ScheduledTimeInput from "@/app/components/dateT-time-input/date-time-input";
+import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 
 
 interface AnswerOption {
@@ -79,9 +80,11 @@ export default function QuizMakerPage() {
 
     const [activeIdx, setActiveIdx] = useState<number>(0);
     const [isSaving, setIsSaving] = useState<boolean>(false);
+    const [isGeneratingQuestion, setIsGeneratingQuestion] = useState<boolean>(false);
     const [token, setToken] = useState<string | null>(null);
     const [topic, setTopic] = useState<string | null>(null);
-    const currentQ = quiz.questions[activeIdx];
+
+    const currentQ = quiz.questions[activeIdx] ?? quiz.questions[0];
 
     const previewUrl = useMemo(() => {
         if (!currentQ?.imageData) return null;
@@ -110,44 +113,52 @@ export default function QuizMakerPage() {
             return;
         }
 
-        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/groq/ai/${topic}`, {
-            method: "GET",
-            headers: {
-                "Authorization": `Bearer ${token}`,
-            }
-        });
+        try {
+            setIsGeneratingQuestion(true);
+            const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/groq/ai/${topic}`, {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                }
+            });
 
-        if (!response.ok) {
-            if (response.status === 401) {
-                toast.error("Login Session Expired. Please Login Again.");
-                router.push("/login");
+            if (!response.ok) {
+                if (response.status === 401) {
+                    toast.error("Login Session Expired. Please Login Again.");
+                    router.push("/login");
+                    return;
+                }
+                const error = await response.json();
+                toast.error(error.message);
                 return;
             }
-            const error = await response.json();
-            toast.error(error.message);
-            return;
+
+            const data = await response.json();
+            const newQ = createNewQuestion(data);
+
+            setQuiz((prev) => {
+
+                const isFirstEmpty =
+                    prev.questions.length === 1 &&
+                    !prev.questions[0].questionText.trim() &&
+                    prev.questions[0].options.every((o) => !o.optionText.trim());
+
+                const updatedQuestions = isFirstEmpty ? [newQ] : [...prev.questions, newQ];
+                setActiveIdx(updatedQuestions.length - 1);
+
+                return {
+                    ...prev,
+                    questions: updatedQuestions,
+                };
+            });
+
+            toast.success("AI question loaded!");
+
+        } catch (error) {
+            toast.error("Failed Generate Quiz.");
+        } finally {
+            setIsGeneratingQuestion(false);
         }
-
-        const data = await response.json();
-        const newQ = createNewQuestion(data);
-
-        setQuiz((prev) => {
-
-            const isFirstEmpty =
-                prev.questions.length === 1 &&
-                !prev.questions[0].questionText.trim() &&
-                prev.questions[0].options.every((o) => !o.optionText.trim());
-
-            const updatedQuestions = isFirstEmpty ? [newQ] : [...prev.questions, newQ];
-            setActiveIdx(updatedQuestions.length - 1);
-
-            return {
-                ...prev,
-                questions: updatedQuestions,
-            };
-        });
-
-        toast.success("AI question loaded!");
 
     }
 
@@ -200,11 +211,12 @@ export default function QuizMakerPage() {
     };
 
     const handleAddQuestion = () => {
+        const nextIdx = quiz.questions.length;
         setQuiz((prev) => ({
             ...prev,
             questions: [...prev.questions, createNewQuestion()],
         }));
-        setActiveIdx(quiz.questions.length);
+        setActiveIdx(nextIdx);
     };
 
     const handleDuplicate = (idx: number, e: React.MouseEvent) => {
@@ -266,7 +278,6 @@ export default function QuizMakerPage() {
             return;
         }
 
-        setIsSaving(true);
         const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
         try {
@@ -291,7 +302,7 @@ export default function QuizMakerPage() {
                 numOfAttemptsAllowed: quiz.numOfAttemptsAllowed,
             };
 
-            console.log(payload)
+            setIsSaving(true);
 
             const response = await fetch(`${backendUrl}/api/quiz`, {
                 method: "POST",
@@ -301,8 +312,6 @@ export default function QuizMakerPage() {
                 },
                 body: JSON.stringify(payload),
             });
-
-            ;
 
             if (!response.ok) {
                 let errMessage = "Failed to save quiz";
@@ -318,6 +327,17 @@ export default function QuizMakerPage() {
 
             const msg = await response.text();
             toast.success(msg || "Quiz created successfully!");
+            setQuiz({
+                title: "Untitled Quiz",
+                description: "",
+                isPublic: true,
+                batch: "E21",
+                timeLimit: 60,
+                allowAnswerReview: true,
+                questions: [createNewQuestion()],
+                numOfAttemptsAllowed: 1,
+                scheduledTime: null
+            });
         } catch {
             toast.error("Network error while saving quiz.");
         } finally {
@@ -325,9 +345,24 @@ export default function QuizMakerPage() {
         }
     };
 
+    if (isSaving) {
+        return (
+            <LoadingSpinner message={"Saving Quiz..."}/>
+        );
+    }
+
+
+    if (isGeneratingQuestion) {
+        return (
+            <LoadingSpinner message={"Generating question..."} subMessage={"Please wait a moment..."}/>
+        );
+    }
+
+
     return (
         <div>
             <Navbar/>
+
             <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-100 font-sans text-slate-800">
                 <header
                     className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
@@ -553,7 +588,6 @@ export default function QuizMakerPage() {
                                                 : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50 shadow-sm"
                                         }`}
                                     >
-                                        {/* Option Label Badge (A, B, C, D) */}
                                         <span
                                             className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
                                                 opt.isCorrect
@@ -753,4 +787,5 @@ export default function QuizMakerPage() {
             </div>
         </div>
     );
+
 }
