@@ -20,6 +20,7 @@ public class QuestionDTO {
     private Integer orderIndex;
 
     private Quiz quiz;
+    private Integer answerCount;
 
     private List<QuestionOptionDTO> options = new ArrayList<>();
 

@@ -15,5 +15,6 @@ public class CreateQuestionRequestDTO {
     private Integer timeLimit;
     private Double points;
     private Integer id;
+    private Integer answerCount;
     private List<CreateOptionRequestDTO> options;
 }

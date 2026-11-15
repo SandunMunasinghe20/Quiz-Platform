@@ -77,6 +77,7 @@ public class QuizServiceImpl implements QuizService {
                         .questionText(qDto.getQuestionText())
                         .orderIndex(i)
                         .imageData(qDto.getImageData())
+                        .answerCount(qDto.getAnswerCount())
                         .options(new ArrayList<>())
                         .build();
 
@@ -159,6 +160,9 @@ public class QuizServiceImpl implements QuizService {
 
             if (selectedOptionIds == null || selectedOptionIds.length == 0)
                 continue;
+
+            if (selectedOptionIds.length > question.getAnswerCount())
+                throw new IllegalStateException("Too many answers selected.");
 
             Set<Long> correctOptionIds = question.getOptions().stream()
                     .filter(opt -> Boolean.TRUE.equals(opt.getIsCorrect()))

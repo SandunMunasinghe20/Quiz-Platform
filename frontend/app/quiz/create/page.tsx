@@ -20,6 +20,7 @@ interface Question {
     questionText: string;
     points: number;
     imageData: File | null;
+    answerCount: number;
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
@@ -47,6 +48,7 @@ const createNewQuestion = (data?: Partial<Question>): Question => ({
     questionText: data?.questionText || "",
     imageData: null,
     points: data?.points ?? 1000,
+    answerCount: data?.answerCount ?? 0,
     options: (data?.options && data.options.length === 4
         ? data.options.map((opt) => ({
             optionText: opt.optionText || "",
@@ -205,7 +207,10 @@ export default function QuizMakerPage() {
             const qs = [...prev.questions];
             const opts = [...qs[activeIdx].options] as Question["options"];
             opts[optIdx] = {...opts[optIdx], isCorrect: !opts[optIdx].isCorrect};
-            qs[activeIdx] = {...qs[activeIdx], options: opts};
+
+            const correctCount = opts.filter((o) => o.isCorrect).length;
+
+            qs[activeIdx] = {...qs[activeIdx], options: opts, answerCount: correctCount};
             return {...prev, questions: qs};
         });
     };
@@ -285,6 +290,7 @@ export default function QuizMakerPage() {
                 quiz.questions.map(async (q) => ({
                     questionText: q.questionText,
                     points: q.points,
+                    answerCount: q.options.filter((o) => o.isCorrect).length,
                     imageData: q.imageData ? await fileToByteArray(q.imageData) : null,
                     options: q.options,
                 }))
