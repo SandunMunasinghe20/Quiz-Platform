@@ -1,4 +1,6 @@
 import React, {useEffect, useState} from "react";
+import {Quiz} from "@/app/components/types/quiz";
+
 
 const getMinDateTime = (): string => {
     const now = new Date();
@@ -19,17 +21,6 @@ interface Question {
     options: [AnswerOption, AnswerOption, AnswerOption, AnswerOption];
 }
 
-export interface Quiz {
-    title: string;
-    description: string;
-    isPublic: boolean;
-    timeLimit: number;
-    batch: string;
-    allowAnswerReview: boolean;
-    numOfAttemptsAllowed: number;
-    scheduledTime: string | null;
-    questions: Question[];
-}
 
 interface Props {
     quiz: Quiz;
@@ -43,7 +34,7 @@ export default function ScheduledTimeInput({quiz, setQuiz}: Props) {
     useEffect(() => {
         setMinDateTime(getMinDateTime());
     }, []);
-    
+
     const handleDateTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value;
 

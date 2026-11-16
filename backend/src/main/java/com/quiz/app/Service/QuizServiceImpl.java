@@ -81,18 +81,25 @@ public class QuizServiceImpl implements QuizService {
                         .options(new ArrayList<>())
                         .build();
 
-                if (qDto.getOptions() != null) {
-                    String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
-                    for (int j = 0; j < qDto.getOptions().size(); j++) {
-                        CreateOptionRequestDTO oDto = qDto.getOptions().get(j);
-                        QuestionOption option = QuestionOption.builder()
-                                .optionText(oDto.getOptionText())
-                                .isCorrect(Boolean.TRUE.equals(oDto.getIsCorrect()))
-                                .colorCode(colors[j % colors.length])
-                                .build();
-                        question.addOption(option);
-                    }
+                if (qDto.getOptions() == null || qDto.getOptions().size() != 4)
+                    throw new IllegalArgumentException("Each question must have exactly 4 options.");
+
+                String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
+                for (int j = 0; j < qDto.getOptions().size(); j++) {
+                    CreateOptionRequestDTO oDto = qDto.getOptions().get(j);
+
+                    if (oDto.getOptionText() == null || oDto.getOptionText().trim().isEmpty())
+                        throw new IllegalArgumentException("All 4 options must have non-empty text.");
+
+
+                    QuestionOption option = QuestionOption.builder()
+                            .optionText(oDto.getOptionText())
+                            .isCorrect(Boolean.TRUE.equals(oDto.getIsCorrect()))
+                            .colorCode(colors[j % colors.length])
+                            .build();
+                    question.addOption(option);
                 }
+
                 quiz.addQuestion(question);
             }
         }
