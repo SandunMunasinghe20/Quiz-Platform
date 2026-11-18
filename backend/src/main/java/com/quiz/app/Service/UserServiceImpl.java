@@ -72,7 +72,7 @@ public class UserServiceImpl implements UserService {
 
         userRepository.save(student);
 
-        //sendEmailVerificationEmail(authDTO.getEmail());
+        sendEmailVerificationEmail(authDTO.getEmail());
 
         return "User Created Successfully. Please check your email to verify your account.";
     }
