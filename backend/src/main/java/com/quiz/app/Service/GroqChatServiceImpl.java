@@ -35,7 +35,10 @@ public class GroqChatServiceImpl implements GroqChatService {
                 "format", converter.getFormat()
         ));
 
-        String rawResponse = chatModel.call(prompt).getResult().getOutput().getText();
+        String rawResponse = chatModel.call(prompt)
+                .getResult()
+                .getOutput()
+                .getText();
 
         return converter.convert(rawResponse);
     }
