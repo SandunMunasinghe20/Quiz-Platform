@@ -442,7 +442,7 @@ public class QuizServiceImpl implements QuizService {
     private QuizDTO mapToDTOForStudent(Quiz quiz, Authentication authentication) {
         List<Question> questionList = quiz.getQuestions();
 
-        List<QuestionDTO> questionDTOList = (questionList == null) ? List.of() :
+        List<QuestionDTO> questionDTOList = (questionList == null) ? new ArrayList<>() :
                 questionList.stream()
                 .filter(Objects::nonNull)
                 .map(question -> QuestionDTO.builder()
@@ -461,10 +461,11 @@ public class QuizServiceImpl implements QuizService {
                                          .toList()
                                  )
                                  .build())
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
 
         Long attemptsUsed = quizMarksRepository.countByUserIdAndQuizId(Long.valueOf(authentication.getName()), quiz.getId());
 
+        Collections.shuffle(questionDTOList);
 
         return QuizDTO.builder()
                 .id(quiz.getId())

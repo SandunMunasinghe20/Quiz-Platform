@@ -30,7 +30,8 @@ public class Question {
     @Column(nullable = false)
     private Integer orderIndex;
 
-    private Integer answerCount;
+    @Column(name = "answer_count", nullable = false)
+    private Integer answerCount = 1;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "quiz_id", nullable = false)
