@@ -19,6 +19,7 @@ const THEMES = [
     {bg: "bg-blue-600", border: "border-blue-700", shape: "◆", label: "Blue"},
     {bg: "bg-amber-500", border: "border-amber-600", shape: "●", label: "Yellow"},
     {bg: "bg-emerald-600", border: "border-emerald-700", shape: "■", label: "Green"},
+    {bg: "bg-purple-600", border: "border-purple-700", shape: "★", label: "Purple"},
 ] as const;
 
 const fileTypes = ["jpg", "png", "gif"];
@@ -196,6 +197,26 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
         setActiveIdx(quiz.questions.length);
     };
 
+    const handleAddOption = () => {
+        if (currentQ.options.length >= 5) return;
+        updateQuestion((q) => ({
+            ...q,
+            options: [...q.options, {optionText: "", isCorrect: false}] as Question["options"],
+        }));
+    };
+
+    const handleRemoveOption = (optIdx: number) => {
+        if (currentQ.options.length <= 2) return;
+        updateQuestion((q) => {
+            const opts = q.options.filter((_, i) => i !== optIdx) as Question["options"];
+            return {
+                ...q,
+                options: opts,
+                answerCount: opts.filter((o) => o.isCorrect).length,
+            };
+        });
+    };
+
     const handleDuplicate = (idx: number, e: React.MouseEvent) => {
         e.stopPropagation();
         const cloned: Question = {
@@ -237,24 +258,27 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
         if (quiz.questions.some((q) => !q.questionText.trim())) {
             return toast.error("All questions must have a question title.");
         }
-        if (quiz.questions.some((q) => q.options.some((o) => !o.optionText.trim()))) {
-            return toast.error("Every question must have all 4 options filled out.");
+        if (quiz.questions.some((q) => q.options.filter((o) => o.optionText?.trim()).length < 2)) {
+            return toast.error("Every question must have minimum 2 options filled out.");
         }
-        if (quiz.questions.some((q) => !q.options.some((o) => o.isCorrect))) {
-            return toast.error("Every question must have at least one correct answer.");
+        if (quiz.questions.some((q) => !q.options.some((o) => o.optionText?.trim() && o.isCorrect))) {
+            return toast.error("Every question must have at least one valid correct answer.");
         }
 
         setIsSaving(true);
         try {
             const questionsPayload = await Promise.all(
-                quiz.questions.map(async (q) => ({
-                    ...(isEditMode ? {id: q.id, imageUrl: q.imageUrl || null} : {}),
-                    questionText: q.questionText,
-                    points: q.points,
-                    answerCount: q.options.filter((o) => o.isCorrect).length,
-                    imageData: q.imageData ? await fileToByteArray(q.imageData) : null,
-                    options: q.options,
-                }))
+                quiz.questions.map(async (q) => {
+                    const validOptions = q.options.filter((o) => o.optionText?.trim());
+                    return {
+                        ...(isEditMode ? {id: q.id, imageUrl: q.imageUrl || null} : {}),
+                        questionText: q.questionText.trim(),
+                        points: q.points,
+                        answerCount: validOptions.filter((o) => o.isCorrect).length,
+                        imageData: q.imageData ? await fileToByteArray(q.imageData) : null,
+                        options: validOptions,
+                    };
+                })
             );
 
             const payload = {
@@ -402,7 +426,7 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                                                 className={`h-2.5 rounded-sm ${
                                                     opt.isCorrect
                                                         ? "bg-emerald-500 ring-2 ring-emerald-600 ring-offset-1"
-                                                        : THEMES[optIdx].bg
+                                                        : (THEMES[optIdx]?.bg ?? "bg-slate-400")
                                                 }`}
                                             />
                                         ))}
@@ -532,65 +556,88 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                             )}
                         </div>
 
-                        <div className="grid w-full max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
-                            {currentQ.options.map((opt, optIdx) => (
-                                <div
-                                    key={optIdx}
-                                    className={`group relative flex min-h-[64px] items-center gap-3.5 rounded-xl border p-3.5 transition-all duration-150 ${
-                                        opt.isCorrect
-                                            ? "border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500 shadow-sm"
-                                            : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50 shadow-sm"
-                                    }`}
-                                >
-                                    <span
-                                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                        <div className="w-full max-w-5xl space-y-4">
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                {currentQ.options.map((opt, optIdx) => (
+                                    <div
+                                        key={optIdx}
+                                        className={`group relative flex min-h-[64px] items-center gap-3.5 rounded-xl border p-3.5 transition-all duration-150 ${
                                             opt.isCorrect
-                                                ? "bg-emerald-600 text-white"
-                                                : "bg-slate-100 text-slate-600 group-hover:bg-slate-200"
+                                                ? "border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500 shadow-sm"
+                                                : "border-slate-200/90 bg-white hover:border-slate-300 hover:bg-slate-50/50 shadow-sm"
                                         }`}
                                     >
-                                        {String.fromCharCode(65 + optIdx)}
-                                    </span>
-
-                                    <textarea
-                                        rows={1}
-                                        value={opt.optionText}
-                                        ref={(el) => {
-                                            if (el) {
-                                                el.style.height = "auto";
-                                                el.style.height = `${el.scrollHeight}px`;
-                                            }
-                                        }}
-                                        onChange={(e) => {
-                                            handleOptionChange(optIdx, e.target.value);
-                                            e.target.style.height = "auto";
-                                            e.target.style.height = `${e.target.scrollHeight}px`;
-                                        }}
-                                        placeholder={`Option ${String.fromCharCode(65 + optIdx)}...`}
-                                        className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 text-sm font-semibold tracking-tight text-slate-800 placeholder-slate-400 focus:outline-none"
-                                    />
-
-                                    <button
-                                        type="button"
-                                        onClick={() => handleToggleCorrect(optIdx)}
-                                        title={opt.isCorrect ? "Correct answer (click to deselect)" : "Click to mark as correct"}
-                                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-150 ${
-                                            opt.isCorrect
-                                                ? "border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
-                                                : "border-slate-300 bg-white text-transparent hover:border-slate-400 hover:text-slate-300"
-                                        }`}
-                                    >
-                                        <svg
-                                            className="h-4 w-4 stroke-[3]"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
+                                        <span
+                                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                                                opt.isCorrect
+                                                    ? "bg-emerald-600 text-white"
+                                                    : "bg-slate-100 text-slate-600 group-hover:bg-slate-200"
+                                            }`}
                                         >
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                            ))}
+                                            {String.fromCharCode(65 + optIdx)}
+                                        </span>
+
+                                        <textarea
+                                            rows={1}
+                                            value={opt.optionText}
+                                            ref={(el) => {
+                                                if (el) {
+                                                    el.style.height = "auto";
+                                                    el.style.height = `${el.scrollHeight}px`;
+                                                }
+                                            }}
+                                            onChange={(e) => {
+                                                handleOptionChange(optIdx, e.target.value);
+                                                e.target.style.height = "auto";
+                                                e.target.style.height = `${e.target.scrollHeight}px`;
+                                            }}
+                                            placeholder={`Option ${String.fromCharCode(65 + optIdx)}...`}
+                                            className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent py-1 text-sm font-semibold tracking-tight text-slate-800 placeholder-slate-400 focus:outline-none"
+                                        />
+
+                                        <button
+                                            type="button"
+                                            onClick={() => handleToggleCorrect(optIdx)}
+                                            title={opt.isCorrect ? "Correct answer (click to deselect)" : "Click to mark as correct"}
+                                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-all duration-150 ${
+                                                opt.isCorrect
+                                                    ? "border-emerald-600 bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                                                    : "border-slate-300 bg-white text-transparent hover:border-slate-400 hover:text-slate-300"
+                                            }`}
+                                        >
+                                            <svg
+                                                className="h-4 w-4 stroke-[3]"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </button>
+
+                                        {currentQ.options.length > 2 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveOption(optIdx)}
+                                                title="Remove option"
+                                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 group-hover:opacity-100"
+                                            >
+                                                ✕
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {currentQ.options.length < 5 && (
+                                <button
+                                    type="button"
+                                    onClick={handleAddOption}
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-white/60 py-3 text-sm font-bold text-slate-600 transition hover:border-indigo-500 hover:bg-indigo-50/40 hover:text-indigo-600"
+                                >
+                                    + Add Option ({currentQ.options.length}/5)
+                                </button>
+                            )}
                         </div>
                     </main>
 
@@ -723,7 +770,7 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                             </div>
                             <div>
                                 Correct Option:{" "}
-                                {currentQ.options.some((o) => o.isCorrect) ? (
+                                {currentQ.options.some((o) => o.optionText.trim() && o.isCorrect) ? (
                                     <span className="font-semibold text-emerald-600">Selected</span>
                                 ) : (
                                     <span className="font-semibold text-red-600">None chosen</span>
@@ -731,11 +778,13 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                             </div>
                             <div>
                                 Options Filled:{" "}
-                                {filledOptionsCount === 4 ? (
-                                    <span className="font-semibold text-emerald-600">4 / 4</span>
+                                {filledOptionsCount >= 2 ? (
+                                    <span className="font-semibold text-emerald-600">
+                                        {filledOptionsCount} / {currentQ.options.length}
+                                    </span>
                                 ) : (
                                     <span className="font-semibold text-red-600">
-                                        {filledOptionsCount} / 4 (Fill all four options)
+                                        {filledOptionsCount} / 2 (Min 2 required)
                                     </span>
                                 )}
                             </div>
