@@ -81,11 +81,24 @@ public class QuizServiceImpl implements QuizService {
                         .options(new ArrayList<>())
                         .build();
 
-                if (qDto.getOptions() == null || qDto.getOptions().size() != 4)
-                    throw new IllegalArgumentException("Each question must have exactly 4 options.");
+                List<CreateOptionRequestDTO> validOptions = qDto.getOptions() == null
+                        ? List.of()
+                        : qDto.getOptions().stream()
+                          .filter(o -> o.getOptionText() != null && !o.getOptionText().trim().isEmpty())
+                          .toList();
+
+                if (validOptions.size() < 2)
+                    throw new IllegalArgumentException("Each question must have minimum 2 non-empty options.");
+
+                boolean hasCorrectAnswer = validOptions.stream()
+                        .anyMatch(o -> Boolean.TRUE.equals(o.getIsCorrect()));
+
+                if (!hasCorrectAnswer)
+                    throw new IllegalArgumentException("Each question must have at least one valid correct answer.");
+
 
                 String[] colors = {"#EF4444", "#2563EB", "#F59E0B", "#059669"};
-                for (int j = 0; j < qDto.getOptions().size(); j++) {
+                for (int j = 0; j < validOptions.size(); j++) {
                     CreateOptionRequestDTO oDto = qDto.getOptions().get(j);
 
                     if (oDto.getOptionText() == null || oDto.getOptionText().trim().isEmpty())
