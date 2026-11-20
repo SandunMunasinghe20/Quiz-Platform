@@ -8,19 +8,13 @@ import moment from "moment";
 import LoadingSpinner from "@/app/components/loading-spinner/loading-spinner";
 import {createNewQuestion, Question, Quiz} from "@/app/components/types/quiz";
 import {FileUploader} from "react-drag-drop-files";
-import ScheduledTimeInput from "@/app/components/dateT-time-input/date-time-input";
+import LeftQuestionBar from "@/app/components/question-bar/left-question-bar";
+import RightQuestionBar from "@/app/components/question-bar/right-quiz-settings";
 
 interface QuizEditorProps {
     quizId?: string;
 }
 
-const THEMES = [
-    {bg: "bg-red-500", border: "border-red-600", shape: "▲", label: "Red"},
-    {bg: "bg-blue-600", border: "border-blue-700", shape: "◆", label: "Blue"},
-    {bg: "bg-amber-500", border: "border-amber-600", shape: "●", label: "Yellow"},
-    {bg: "bg-emerald-600", border: "border-emerald-700", shape: "■", label: "Green"},
-    {bg: "bg-purple-600", border: "border-purple-700", shape: "★", label: "Purple"},
-] as const;
 
 const fileTypes = ["jpg", "png", "gif"];
 
@@ -89,7 +83,25 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                     batch: data.batch ? data.batch.toUpperCase() : "E20",
                     numOfAttemptsAllowed: data.numOfAttemptsAllowed || 1,
                     questions: data.questions?.length
-                        ? data.questions.map((q: Partial<Question>) => createNewQuestion(q))
+                        ? data.questions.map((q: any) => {
+                            const mappedOptions = (q.options || []).map((opt: any) => ({
+                                id: opt.id,
+                                optionText: opt.optionText ?? "",
+                                isCorrect: Boolean(opt.isCorrect),
+                            }));
+
+                            return {
+                                ...createNewQuestion(q),
+                                id: q.id,
+                                questionText: q.questionText ?? "",
+                                imageUrl: q.imageUrl ?? null,
+                                points: q.points ?? 1,
+                                options: mappedOptions.length
+                                    ? mappedOptions
+                                    : createNewQuestion().options,
+                                answerCount: mappedOptions.filter((o: any) => o.isCorrect).length,
+                            };
+                        })
                         : [createNewQuestion()],
                 });
             } catch {
@@ -402,76 +414,9 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                 </header>
 
                 <div className="flex flex-1 overflow-hidden">
-                    <aside
-                        className="hidden lg:flex w-56 xl:w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-3">
-                        <div className="flex-1 space-y-3 overflow-y-auto pr-1">
-                            {quiz.questions.map((q, idx) => (
-                                <div
-                                    key={idx}
-                                    onClick={() => setActiveIdx(idx)}
-                                    className={`group relative flex cursor-pointer flex-col gap-2 rounded-xl border-2 p-3 transition ${
-                                        activeIdx === idx
-                                            ? "border-indigo-600 bg-indigo-50/40 shadow-sm"
-                                            : "border-slate-200 bg-white hover:border-slate-300"
-                                    }`}
-                                >
-                                    <div
-                                        className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                                        <span className="flex items-center gap-1.5">
-                                            {idx + 1}. Quiz
-                                            {(q.imageData || q.imageUrl) && (
-                                                <span title="Image attached" className="text-indigo-600">
-                                                    📷
-                                                </span>
-                                            )}
-                                        </span>
-                                        <div className="flex gap-1 opacity-0 transition group-hover:opacity-100">
-                                            <button
-                                                onClick={(e) => handleDuplicate(idx, e)}
-                                                title="Duplicate"
-                                                className="rounded p-1 hover:bg-slate-200 text-xs"
-                                            >
-                                                📋
-                                            </button>
-                                            {quiz.questions.length > 1 && (
-                                                <button
-                                                    onClick={(e) => handleDelete(idx, e)}
-                                                    title="Delete"
-                                                    className="rounded p-1 hover:bg-red-100 text-red-600 text-xs"
-                                                >
-                                                    🗑️
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="line-clamp-2 min-h-6 text-xs font-medium text-slate-700">
-                                        {q.questionText || "Untitled question"}
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-1.5 pt-1">
-                                        {q.options.map((opt, optIdx) => (
-                                            <div
-                                                key={optIdx}
-                                                className={`h-2.5 rounded-sm ${
-                                                    opt.isCorrect
-                                                        ? "bg-emerald-500 ring-2 ring-emerald-600 ring-offset-1"
-                                                        : (THEMES[optIdx]?.bg ?? "bg-slate-400")
-                                                }`}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        <button
-                            onClick={handleAddQuestion}
-                            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-indigo-500 py-2.5 text-sm font-bold text-indigo-600 transition hover:bg-indigo-50"
-                        >
-                            + Add Question
-                        </button>
-                    </aside>
+                    <LeftQuestionBar quiz={quiz} activeIdx={activeIdx} setActiveIdx={setActiveIdx}
+                                     handleDuplicate={handleDuplicate} handleAddQuestion={handleAddQuestion}
+                                     handleDelete={handleDelete}/>
 
                     <main
                         className="flex flex-1 flex-col items-center justify-between overflow-y-auto p-6 md:p-10 gap-6">
@@ -724,155 +669,7 @@ export default function QuizEditor({quizId}: QuizEditorProps) {
                         </div>
                     </main>
 
-                    <aside
-                        className="hidden lg:block w-64 shrink-0 border-l border-slate-200 bg-white p-5 shadow-sm space-y-6 overflow-y-auto">
-                        <div>
-                            <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-4">
-                                Quiz Settings
-                            </h3>
-
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-slate-600">
-                                    Time Limit (seconds)
-                                </label>
-                                <div className="relative">
-                                    <input
-                                        type="number"
-                                        min={5}
-                                        step={5}
-                                        value={quiz.timeLimit}
-                                        onChange={(e) => {
-                                            const val = Math.max(0, parseInt(e.target.value, 10) || 0);
-                                            setQuiz((prev) => ({...prev, timeLimit: val}));
-                                        }}
-                                        placeholder="e.g. 60"
-                                        className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
-                                    />
-                                    <span className="absolute right-3 top-2 text-xs font-bold text-slate-400">
-                                        sec
-                                    </span>
-                                </div>
-                                <p className="text-[11px] text-slate-400">
-                                    Total: {Math.floor(quiz.timeLimit / 60)}m {quiz.timeLimit % 60}s
-                                </p>
-                            </div>
-
-                            <div className="flex items-center justify-between pt-4">
-                                <label className="text-sm font-bold text-slate-600">Public Quiz</label>
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(quiz.isPublic)}
-                                    onChange={(e) => setQuiz((prev) => ({
-                                        ...prev,
-                                        isPublic: e.target.checked,
-                                        scheduledTime: null,
-                                    }))}
-                                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                />
-                            </div>
-                            <div className="flex items-center justify-between pt-4">
-                                <label className="text-sm font-bold text-slate-600">Allow Answer Review</label>
-                                <input
-                                    type="checkbox"
-                                    checked={quiz.allowAnswerReview}
-                                    onChange={(e) =>
-                                        setQuiz((prev) => ({
-                                            ...prev,
-                                            allowAnswerReview: e.target.checked,
-                                        }))
-                                    }
-                                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="text-sm font-bold flex items-center justify-between">
-                            Quiz For:
-                            <select
-                                value={quiz.batch}
-                                onChange={(e) => setQuiz({...quiz, batch: e.target.value})}
-                                className="rounded border border-slate-300 p-1 text-sm font-medium focus:border-indigo-600 focus:outline-none"
-                            >
-                                <option value="E20">E 20</option>
-                                <option value="E21">E 21</option>
-                                <option value="E22">E 22</option>
-                                <option value="E23">E 23</option>
-                                <option value="E24">E 24</option>
-                                <option value="E25">E 25</option>
-                            </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">
-                                Attempts Allowed
-                            </label>
-                            <div className="relative">
-                                <input
-                                    type="number"
-                                    min={1}
-                                    step={1}
-                                    value={quiz.numOfAttemptsAllowed || 1}
-                                    onChange={(e) => {
-                                        const val = e.target.value === "" ? 1 : Number(e.target.value);
-                                        setQuiz((prev) => ({...prev, numOfAttemptsAllowed: val}));
-                                    }}
-                                    placeholder="e.g. 3"
-                                    className="w-full rounded-lg border border-slate-300 p-2 text-sm font-semibold focus:border-indigo-600 focus:outline-none"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">
-                                Schedule Quiz (Date & Time)
-                            </label>
-                            <div className="relative">
-                                <ScheduledTimeInput quiz={quiz} setQuiz={setQuiz}/>
-                            </div>
-                        </div>
-
-                        <hr className="border-slate-200"/>
-
-                        <div className="rounded-lg bg-slate-50 p-3 text-xs space-y-1.5 text-slate-600">
-                            <div className="font-bold text-slate-700">Checklist</div>
-                            <div>
-                                Question Text:{" "}
-                                {currentQ.questionText.trim() ? (
-                                    <span className="font-semibold text-emerald-600">Set</span>
-                                ) : (
-                                    <span className="font-semibold text-amber-600">Empty</span>
-                                )}
-                            </div>
-                            <div>
-                                Image:{" "}
-                                {currentQ.imageData || currentQ.imageUrl ? (
-                                    <span className="font-semibold text-emerald-600">Attached</span>
-                                ) : (
-                                    <span className="font-semibold text-slate-400">None</span>
-                                )}
-                            </div>
-                            <div>
-                                Correct Option:{" "}
-                                {currentQ.options.some((o) => o.optionText.trim() && o.isCorrect) ? (
-                                    <span className="font-semibold text-emerald-600">Selected</span>
-                                ) : (
-                                    <span className="font-semibold text-red-600">None chosen</span>
-                                )}
-                            </div>
-                            <div>
-                                Options Filled:{" "}
-                                {filledOptionsCount >= 2 ? (
-                                    <span className="font-semibold text-emerald-600">
-                                        {filledOptionsCount} / {currentQ.options.length}
-                                    </span>
-                                ) : (
-                                    <span className="font-semibold text-red-600">
-                                        {filledOptionsCount} / 2 (Min 2 required)
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                    </aside>
+                    <RightQuestionBar quiz={quiz} setQuiz={setQuiz} activeIdx={activeIdx}/>
                 </div>
             </div>
         </div>

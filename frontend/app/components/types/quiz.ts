@@ -47,3 +47,11 @@ export const createNewQuestion = (data?: Partial<Question>): Question => ({
             {optionText: "", isCorrect: false},
         ]) as Question["options"],
 });
+
+export const THEMES = [
+    {bg: "bg-red-500", border: "border-red-600", shape: "▲", label: "Red"},
+    {bg: "bg-blue-600", border: "border-blue-700", shape: "◆", label: "Blue"},
+    {bg: "bg-amber-500", border: "border-amber-600", shape: "●", label: "Yellow"},
+    {bg: "bg-emerald-600", border: "border-emerald-700", shape: "■", label: "Green"},
+    {bg: "bg-purple-600", border: "border-purple-700", shape: "★", label: "Purple"},
+] as const;
