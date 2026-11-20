@@ -27,8 +27,16 @@ interface Quiz {
     description?: string;
     isPublic?: boolean;
     timeLimit: number;
+    expiresAt?: string;
     attemptsRemaining: number;
     questions: Question[];
+}
+
+interface SavedQuizProgress {
+    selectedAnswers: Record<number, number[]>;
+    currentIdx: number;
+    expiresAt: number; // Epoch ms
+    pendingSubmission?: boolean;
 }
 
 function QuizPlayContent() {
@@ -36,12 +44,19 @@ function QuizPlayContent() {
     const quizId = params?.id as string;
     const router = useRouter();
 
+    const STORAGE_KEY = `quiz_progress_${quizId}`;
+
     const [quiz, setQuiz] = useState<Quiz | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [currentIdx, setCurrentIdx] = useState<number>(0);
     const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number[]>>({});
-
+    const [expiresAt, setExpiresAt] = useState<number | null>(null);
     const [timeLeft, setTimeLeft] = useState<number>(0);
+
+    const [isHydrated, setIsHydrated] = useState<boolean>(false);
+    const [isOnline, setIsOnline] = useState<boolean>(true);
+    const [pendingSubmission, setPendingSubmission] = useState<boolean>(false);
+    const [submitFailed, setSubmitFailed] = useState<boolean>(false);
 
     const [isFinished, setIsFinished] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -49,17 +64,62 @@ function QuizPlayContent() {
     const [errorTitle, setErrorTitle] = useState<string>("");
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const timerRef = useRef<NodeJS.Timeout | null>(null);
 
+    const timerRef = useRef<NodeJS.Timeout | null>(null);
+    const isSubmittingRef = useRef<boolean>(false);
     const selectedAnswersRef = useRef<Record<number, number[]>>({});
     selectedAnswersRef.current = selectedAnswers;
 
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        setIsOnline(navigator.onLine);
+
+        const handleOnline = () => {
+            setIsOnline(true);
+            toast.success("Connection restored.");
+        };
+        const handleOffline = () => {
+            setIsOnline(false);
+            toast.error("Connection lost. Your answers are saved locally.");
+        };
+
+        window.addEventListener("online", handleOnline);
+        window.addEventListener("offline", handleOffline);
+        return () => {
+            window.removeEventListener("online", handleOnline);
+            window.removeEventListener("offline", handleOffline);
+        };
+    }, []);
+
+    useEffect(() => {
+        if (!quiz || isFinished || quiz.attemptsRemaining === 0) return;
+
+        const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+            e.preventDefault();
+            e.returnValue = "";
+        };
+
+        window.addEventListener("beforeunload", handleBeforeUnload);
+        return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    }, [quiz, isFinished]);
+
     const handleSubmit = useCallback(async (finalAnswers: Record<number, number[]>) => {
-        if (quiz?.attemptsRemaining == 0)
+        if (quiz?.attemptsRemaining == 0 || isSubmittingRef.current)
             return;
 
         if (timerRef.current) clearInterval(timerRef.current);
+
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+            setPendingSubmission(true);
+            setSubmitFailed(true);
+            toast.warning("You are offline. Your quiz will auto-submit once reconnected.");
+            return;
+        }
+
+        isSubmittingRef.current = true;
         setIsSubmitting(true);
+        setSubmitFailed(false);
+
         const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
         try {
             const backendUrl = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/quiz/submit/${quizId}`;
@@ -72,22 +132,41 @@ function QuizPlayContent() {
                 body: JSON.stringify({selectedAnswers: finalAnswers}),
             });
 
+            if (response.status === 401) {
+                toast.error("Session expired. Please login again.");
+                router.push("/auth/login");
+                return;
+            }
+
             if (!response.ok) {
                 const data = await response.json().catch(() => ({}));
+                setSubmitFailed(true);
                 toast.error(data.message || "Failed to submit quiz");
                 return;
             }
 
             const result = await response.text();
+            localStorage.removeItem(STORAGE_KEY);
+            setPendingSubmission(false);
             setResultMessage(result);
             toast.success("Quiz submitted successfully!");
             setIsFinished(true);
         } catch {
-            toast.error("Failed to submit quiz");
+            setSubmitFailed(true);
+            setPendingSubmission(true);
+            toast.error("Network error while submitting. Your progress is safe—retrying when online.");
         } finally {
+            isSubmittingRef.current = false;
             setIsSubmitting(false);
         }
-    }, [quizId]);
+    }, [quiz?.attemptsRemaining, quizId, router, STORAGE_KEY]);
+
+    useEffect(() => {
+        if (isOnline && pendingSubmission && !isFinished && !isSubmitting) {
+            handleSubmit(selectedAnswersRef.current);
+        }
+    }, [isOnline, pendingSubmission, isFinished, isSubmitting, handleSubmit]);
+
 
     const handleTimeExpiry = useCallback(() => {
         toast.warning("Time's up! Submitting your answers...");
@@ -96,9 +175,6 @@ function QuizPlayContent() {
 
     useEffect(() => {
         if (!quizId) return;
-
-        setQuiz(null);
-        setCurrentIdx(0);
 
         const fetchQuiz = async () => {
             setIsLoading(true);
@@ -110,7 +186,7 @@ function QuizPlayContent() {
                 const res = await fetch(backendUrl, {
                     method: "GET",
                     headers: {
-                        "Authorization": `Bearer ${token}`,
+                        Authorization: `Bearer ${token}`,
                     },
                 });
 
@@ -127,45 +203,99 @@ function QuizPlayContent() {
                     setErrorTitle(data.topic);
                     return;
                 }
+
                 const data: Quiz = await res.json();
                 setQuiz(data);
-                console.log(data);
 
-                setTimeLeft(data.timeLimit || 60);
+                const rawSaved = localStorage.getItem(STORAGE_KEY);
+                let restoredAnswers: Record<number, number[]> = {};
+                let restoredIdx = 0;
+                let deadline: number;
+                let wasPending = false;
+
+                if (rawSaved) {
+                    try {
+                        const parsed: SavedQuizProgress = JSON.parse(rawSaved);
+                        restoredAnswers = parsed.selectedAnswers || {};
+                        restoredIdx =
+                            parsed.currentIdx >= 0 && parsed.currentIdx < data.questions.length
+                                ? parsed.currentIdx
+                                : 0;
+                        deadline =
+                            parsed.expiresAt ||
+                            (data.expiresAt
+                                ? new Date(data.expiresAt).getTime()
+                                : Date.now() + (data.timeLimit || 60) * 1000);
+                        wasPending = Boolean(parsed.pendingSubmission);
+                    } catch {
+                        deadline = Date.now() + (data.timeLimit || 60) * 1000;
+                    }
+                } else {
+                    deadline = data.expiresAt
+                        ? new Date(data.expiresAt).getTime()
+                        : Date.now() + (data.timeLimit || 60) * 1000;
+                }
+
+                const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+
+                setSelectedAnswers(restoredAnswers);
+                setCurrentIdx(restoredIdx);
+                setExpiresAt(deadline);
+                setTimeLeft(remaining);
+                setPendingSubmission(wasPending);
+                setIsHydrated(true);
+
+                if (remaining === 0 && data.attemptsRemaining > 0)
+                    setPendingSubmission(true);
+
             } catch {
-                toast.error("Failed to fetch quiz");
+                toast.error("Failed to fetch quiz. Check your internet connection.");
+                setErrorTitle("Connection Error");
+                setErrorMessage("Unable to reach the server. Please check your network and refresh.");
             } finally {
                 setIsLoading(false);
             }
         };
 
         fetchQuiz();
-    }, [quizId, router]);
+    }, [quizId, router, STORAGE_KEY]);
+
+    useEffect(() => {
+        if (!isHydrated || !quizId || !expiresAt || isFinished) return;
+
+        const payload: SavedQuizProgress = {
+            selectedAnswers,
+            currentIdx,
+            expiresAt,
+            pendingSubmission,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }, [isHydrated, quizId, selectedAnswers, currentIdx, expiresAt, pendingSubmission, isFinished, STORAGE_KEY]);
 
 
     useEffect(() => {
-        if (!quiz || isFinished || quiz.attemptsRemaining === 0) return;
+        if (!quiz || !expiresAt || isFinished || quiz.attemptsRemaining === 0) return;
 
         if (timerRef.current) clearInterval(timerRef.current);
 
         timerRef.current = setInterval(() => {
-            setTimeLeft((prev) => {
-                if (prev <= 1) {
-                    clearInterval(timerRef.current as NodeJS.Timeout);
-                    handleTimeExpiry();
-                    return 0;
-                }
-                return prev - 1;
-            });
+            const remaining = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+            setTimeLeft(remaining);
+
+            if (remaining <= 0) {
+                clearInterval(timerRef.current as NodeJS.Timeout);
+                handleTimeExpiry();
+            }
         }, 1000);
 
         return () => {
             if (timerRef.current) clearInterval(timerRef.current);
         };
-    }, [quiz, isFinished, handleTimeExpiry]);
+    }, [quiz, expiresAt, isFinished, handleTimeExpiry]);
+
 
     const activeQuestion: Question | undefined = quiz?.questions[currentIdx];
-    
+
     const handleSelectOption = (optionId: number) => {
         if (timeLeft === 0 || !activeQuestion) return;
 
@@ -217,13 +347,6 @@ function QuizPlayContent() {
             return;
     };
 
-    const handleRestart = () => {
-        if (quiz) setTimeLeft(quiz.timeLimit || 60);
-        setCurrentIdx(0);
-        setSelectedAnswers({});
-        setResultMessage(null);
-        setIsFinished(false);
-    };
 
     function getImageMimeType(base64: string): string {
         if (base64.startsWith("/9j/")) return "image/jpeg";
@@ -349,6 +472,14 @@ function QuizPlayContent() {
         <div className="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-800">
             <Navbar/>
 
+            {(!isOnline || submitFailed) && (
+                <div className="bg-amber-500 px-4 py-2.5 text-center text-xs font-bold text-white shadow-xs">
+                    {!isOnline
+                        ? "⚠️ You are offline. Your answers are saved locally and will submit automatically once reconnected."
+                        : "⚠️ Submission failed due to a connection issue. Click 'Retry Submit' below."}
+                </div>
+            )}
+            
             <main className="mx-auto flex w-full max-w-full flex-1 flex-col justify-between p-4 sm:p-6 lg:p-8">
                 <div>
                     <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
