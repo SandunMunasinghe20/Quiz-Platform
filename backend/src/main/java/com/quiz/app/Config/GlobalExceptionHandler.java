@@ -4,6 +4,7 @@ import com.quiz.app.DTO.ErrorResponseDTO;
 import com.quiz.app.Exception.ForbiddenException;
 import com.quiz.app.Exception.ResourceAlreadyExistException;
 import com.quiz.app.Exception.ResourceNotFoundException;
+import com.quiz.app.Exception.TooManyRequestsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -91,13 +92,14 @@ public class GlobalExceptionHandler {
         ));
     }
 
-    @ExceptionHandler(HttpClientErrorException.TooManyRequests.class)
-    public ResponseEntity<ErrorResponseDTO> handleTooManyRequestsException(HttpClientErrorException.TooManyRequests ex) {
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ErrorResponseDTO> handleTooManyRequestsException(TooManyRequestsException ex) {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(new ErrorResponseDTO(
                 ex.getMessage(),
                 HttpStatus.TOO_MANY_REQUESTS.value(),
                 "Too Many Requests."
         ));
     }
+
 
 }
